@@ -1,0 +1,66 @@
+# Bellwood · The Singing Mist
+
+On the first night of frost, the bell of Stillford must fall silent. Žofa rings it to guide her daughter home through the fog. The kitchen clock strikes the same minute nine times.
+
+Play as Mila, Žofa’s granddaughter, in a short illustrated role-playing adventure. Bargain with a water sprite, a fairy and a mountain shepherd. The promises you make change what happens to the river, meadow and flock. When you reach the belfry, decide who will call the dawn.
+
+[Hrať po slovensky](https://ivan-beneda.vezen.chatgpt.site/?p=bellwood&lang=sk) · [Play in English](https://ivan-beneda.vezen.chatgpt.site/?p=bellwood&lang=en) · [Ovládanie a tipy](docs/hranie.md)
+
+![Mila and Grandmother Žofa at the cottage in Stillford](docs/preview.webp)
+
+## A first journey
+
+- Tap the marker above Žofa, or press **E** to walk over and speak. Choose the copper leaf to reveal hidden echoes, or the hare for a quicker step.
+- Visit the three keepers in any order. Turn the linked floodgates, weave one continuous thread and answer three melodies. Each puzzle has a hint. Every melody can be read on screen.
+- Take a gift back to another place. A dry fern, a torn banner and a silent set of chimes hold clues to the white stag’s request.
+- Find a memory of Mila’s mother in each of the six locations. Two of the four endings depend on optional discoveries.
+- Each ending has an illustrated scene. Choose **View scene** to save a postcard, or **Back to the bell** to explore another choice. Starting over keeps the endings in Mila’s journal.
+
+[Conversation](docs/conversation.webp) · [The white stag](docs/forest.webp) · [Touch layout](docs/phone.webp) · [Title screen](docs/title.webp)
+
+## Controls
+
+| Action | Keyboard | Mouse or touch |
+| --- | --- | --- |
+| Walk | A / D or ← / → | Tap the path or hold an arrow |
+| Run | Hold Shift while walking | Keep an arrow held down |
+| Approach or interact | E, W, ↑, Enter or Space | Tap a marker or the action button |
+| Follow the current objective | F | Tap the arrow beside the objective |
+| Choose a reply | 1–4, or ↑ / ↓ and Enter | Select the reply |
+| Listen for an echo | Q | Ring the handbell |
+| Map and fast travel | M | Map icon |
+| Tasks, skills and echoes | J | Journal icon |
+| Puzzle hint | H | Hint |
+| Pause and resume | P | Pause icon, then Resume |
+| Close a panel or pause in the field | Escape | Close icon or pause icon |
+
+## Local setup
+
+Use Node.js 24 or newer. From a fresh checkout run
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm test
+npm start
+```
+
+Open [English](http://127.0.0.1:4173/?lang=en) or [Slovak](http://127.0.0.1:4173/?lang=sk). Set `PORT` to change the local port. Run `npm run build` for the flat static site in `dist/`. All game assets load from relative URLs. Once loaded, play and postcard generation work without a connection.
+
+To test a browser, install Chromium with `npx playwright install chromium`, then run `npm run test:browser`. Set `CHANNEL=msedge` to use an installed Edge browser. The [testing notes](docs/testing.md) explain the embedded route, QA options and test coverage.
+
+## How it works
+
+- [World and progress](src/world.ts) keep walking coordinates, reversible doors, learned abilities, promises and visited locations in one journey. A breadth-first search finds an available route to the current objective.
+- [Dialogue](src/story.ts) binds replies to their consequences. The player can switch languages during dialogue. The game replays the selected replies from the conversation checkpoint in the new language.
+- [Puzzles](src/trials.ts) use a modular rotation invariant, a search over unfinished paths and a sequence matcher. A hint can recommend undoing a step when a weave reaches a dead end.
+- [Canvas renderer](src/view.ts) combines seeded scenery, animated character rigs, weather, foreground plants and individual field effects. The scenery is built in memory. The illustrated postcard is [drawn locally](src/postcard.ts) from the same shapes.
+- [Web Audio](src/sound.ts) synthesizes the score, bell partials, footsteps and wind on demand. The final chord follows the player’s promises. Music, sound, volume, motion and the guide arrow can be adjusted independently.
+
+## Scope and credits
+
+Bellwood is an original, AI-assisted portfolio prototype. Its setting and characters draw on Slovak mountain folklore, painted timber houses, embroidered textiles and shepherd music. The story, vector artwork, animation and score were created for this game.
+
+The game keeps one journey and its settings in the current browser. Completed puzzles and choices persist. Leaving an unfinished puzzle starts that puzzle over. If storage is unavailable, the current tab keeps the journey in memory. There is no account, cloud sync, analytics service or remote game API.
+
+[Alegreya](https://github.com/huertatipografica/Alegreya) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) are by their respective project authors. The build bundles the Latin and extended Latin font files from Fontsource with both SIL Open Font License 1.1 notices. TypeScript, esbuild and Playwright are development tools.
