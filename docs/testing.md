@@ -11,6 +11,8 @@ npm test
 
 The [model suite](../tests/model.test.mjs) exercises all six guardian orders, two starting charms, eight combinations of promises and both languages. From each of those 192 journeys it verifies the two regular endings, the two additional unlocks and all four final choices. It also checks return paths, slot ranges, hidden objects, save round trips, rejected input, all reachable gate configurations, loom backtracking and recovery from an incorrect note.
 
+The [ribbon tests](../tests/ribbon.test.mjs) cover all 720 permutations, undo, hint convergence in five or fewer exchanges, both languages, the requirement for six unique memories and the map edges with and without each shortcut.
+
 ## Browser checks
 
 ```sh
@@ -43,6 +45,12 @@ Copy the flat contents of `dist/` to a web directory. Serve HTML, JavaScript, CS
 The game starts in English by default. Use `?lang=sk` or `?lang=en` for an explicit language. When embedded, `main#app` has a width-based height to prevent iframe resize loops. The client sets `body.dataset.ready` to `true` after the first frame and reports its rounded height through a same-origin `lab-height` message on load and resize.
 
 The only application storage keys are `bellwood.v1.journey` and `bellwood.v1.options`. The latter contains volume, audio, motion and guide preferences. A journey records positions and quest decisions. The postcard is rendered locally at 1440 × 810 and is downloaded only on request.
+
+## Ribbon and map checks
+
+The full Edge playthrough collects all six memories through normal interactions, switches two patches with the keyboard, undoes the swap and follows the hints to completion. The test checks the local PNG dimensions (1920 × 720) and compares the entire saved journey before and after the puzzle. A second touch test uses a six-memory local fixture at 320 pixels, mutes audio, swaps pieces, downloads a Slovak PNG and travels from a landscape map. The remaining cases exercise the guided search, route preview and direct map markers.
+
+The map and ribbon images in this guide use a local demonstration save with the three voices, six memories and two returned gifts. The PNG comes directly from the game. Mobile layouts are simulated in Edge. Physical touchscreen behaviour and audio latency still depend on the device.
 
 ## Manual play checks
 

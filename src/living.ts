@@ -132,7 +132,13 @@ export function livedIn(p: Paint, s: Journey, t: number) {
     if (s.tones.glade === 'clear') garland(p, t);
     if (s.tones.glade === 'soft') {
       for (let n = 0; n < 14; n++)
-        ribbon(p, 535 + ((n * 147 + t * 33) % 1700), 188 + 75 * Math.sin(n * 3.47 + t * 0.34), n, t);
+        ribbon(
+          p,
+          535 + ((n * 147 + t * 33) % 1700),
+          188 + 75 * Math.sin(n * 3.47 + t * 0.34),
+          n,
+          t
+        );
     }
   }
   if (s.place === 'peak') {
@@ -159,4 +165,63 @@ export function livedIn(p: Paint, s: Journey, t: number) {
     p.glow(1100, 318, 165, '#ffb74c', 0.26);
     dew(p, 1100, 396, t, true);
   }
+}
+
+// A little red thread leaves Mila's handbell and points toward the active
+// memory. It stops before the marker so it never covers the interaction label.
+export function memoryThread(p: Paint, x: number, y: number, target: number, t: number) {
+  const facing = target < x ? -1 : 1;
+  const length = Math.min(Math.abs(target - x) - 44, 238);
+  if (length < 40) return;
+  p.at(x, y, facing, 1);
+  const trail: number[] = [];
+  for (let i = 0; i <= 36; i++) {
+    const u = i / 36,
+      xx = u * length;
+    const yy = -78 - 40 * Math.sin(Math.PI * u) + u * 14 * Math.sin(t * 2.7 - u * 9);
+    trail.push(xx, yy);
+    if (i % 4 === 0 && i > 8) p.star('#ffd993', xx, yy, 2.4 + 1.6 * Math.cos(4 * t - i));
+  }
+  p.line('#ad3434bf', 4, ...trail);
+  p.line('#ffd897ae', 1.25, ...trail);
+  const a = trail.at(-1)!;
+  p.glow(length, a, 31, '#ffb34e', 0.43);
+  p.star('#ffefac', length, a, 7);
+  for (const sign of [-1, 1]) {
+    p.at(length + 2, a, 1, sign);
+    p.shape('#fff6bf', 'M-1 0Q15 1 11-11Q4-11-1 0Z', '#f0b06c', 1);
+    p.up();
+  }
+  p.up();
+}
+
+// When the optional sampler is complete, the ribbon hangs above the door
+// until Mila's mother returns with the basket.
+export function tiedRibbon(p: Paint, t: number) {
+  p.at(1714, ground('home', 1770) - 160);
+  p.glow(0, 0, 66, '#ffb551', 0.11);
+  for (const side of [-1, 1]) {
+    p.at(0, 0, side, 1);
+    const points: number[] = [];
+    for (let i = 0; i < 17; i++) {
+      const u = i / 16;
+      const x = u * (45 + 6 * Math.cos(t * 2.4 + u * 5 + side)),
+        y = u * 56 + u * 5 * Math.sin(2 * t + u * 8);
+      points.push(x, y);
+    }
+    p.line('#462638', 14, ...points);
+    p.line(side === 1 ? '#bd2930' : '#d13b2e', 11, ...points);
+    for (let i = 5; i < 17; i += 3) {
+      const x = points[i * 2],
+        y = points[i * 2 + 1];
+      p.line('#ffe192', 1.8, x - 2.8, y, x + 2.8, y);
+      p.line('#ffe192', 1.8, x, y - 2.8, x, y + 2.8);
+    }
+    p.shape('#ce3935', 'M0 0Q30-25 34-10L29 7Q23 19 0 0Z', '#4a2731', 2);
+    p.shape('#922336', 'M5 0Q26-7 28 3Q27 12 5 0Z');
+    p.stroke('#ffc26c', 2, 'M2-1Q24-19 31-11');
+    p.up();
+  }
+  daisy(p, 0, 0, 1.08, '#ffce87', '#b63d36', 8);
+  p.up();
 }

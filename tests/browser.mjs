@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fresh, places } from '../src/world.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -8,7 +9,9 @@ const remote = process.env.QA_BASE?.replace(/\/$/, '');
 const shots = process.env.CAPTURE_DIR;
 async function withPage(run, { width = 1400, height = 800, touch = false, reduce = true } = {}) {
   const server = remote ? null : await (await import('../scripts/serve.mjs')).listen();
-  const base = remote ? remote + '/play/bellwood/' : 'http://127.0.0.1:' + server.address().port + '/';
+  const base = remote
+    ? remote + '/play/bellwood/'
+    : 'http://127.0.0.1:' + server.address().port + '/';
   let browser;
   try {
     browser = await chromium.launch({
@@ -195,6 +198,39 @@ test('Full journey through the UI, six echoes, three skills, four endings and a 
     await echo();
     assert.equal((await save()).memories.length, 6);
     await capture('belfry');
+    const beforeRibbon = await save();
+    await click('#journal');
+    await click('[data-tab=echoes]');
+    await capture('patches');
+    await click('[data-action=ribbon]');
+    await capture('ribbon');
+    await page.keyboard.press('1');
+    await page.keyboard.press('2');
+    assert.equal(await el('[data-piece="0"] canvas').getAttribute('data-cloth'), 'wood');
+    await page.keyboard.press('Backspace');
+    assert.equal(await el('[data-piece="0"] canvas').getAttribute('data-cloth'), 'glade');
+    await click('[data-action=tune]');
+    await el('[data-piece].singing').waitFor();
+    await click('[data-action=tune]');
+    assert.equal(await el('[data-piece].singing').count(), 0);
+    for (let i = 0; i < 5 && (await el('[data-complete=false]').count()); i++) {
+      await page.keyboard.press('h');
+      const pair = await el('.proposed').evaluateAll((all) => all.map((x) => +x.dataset.piece + 1));
+      assert.equal(pair.length, 2);
+      for (const n of pair) await page.keyboard.press(String(n));
+    }
+    await el('[data-complete=true]').waitFor();
+    await capture('sewn');
+    const [print] = await Promise.all([
+      page.waitForEvent('download'),
+      click('[data-action=stitch-save]'),
+    ]);
+    assert.equal(print.suggestedFilename(), 'bellwood-ribbon.png');
+    const exportBytes = await readFile(await print.path());
+    assert.deepEqual([exportBytes.readUInt32BE(16), exportBytes.readUInt32BE(20)], [1920, 720]);
+    assert.deepEqual(await save(), beforeRibbon);
+    await click('#close');
+    await click('#close');
     await click('#map');
     await capture('map');
     await click('#close');
@@ -286,6 +322,10 @@ test('Keyboard movement, pause, localization during dialogue and options persist
       assert.deepEqual((await save()).memories, ['home']);
       await page.keyboard.press('m');
       await scene('map');
+      await el('#where').selectOption('glade');
+      assert.match(await el('#crossing').innerText(), /Stillford → Maplewood → Fairy Meadow/);
+      assert.equal(await el('.road.picked').count(), 2);
+      assert.equal(await el('.road.picked[data-open=false]').count(), 0);
       await click('[data-place=glade].map-place');
       assert.match(await el('#seek').innerText(), /Meadow/);
       await page.keyboard.press('j');
@@ -332,8 +372,16 @@ test('Touch navigation from a 320 px viewport, responsive layouts and interrupte
       await replies(1, 0, 0, 0, 0);
       await scene('play');
       await click('#map');
+      await el('#where').selectOption('peak');
+      assert.equal(await el('#take-path').getAttribute('data-place'), 'peak');
       await capture('phone-map');
       await click('#close');
+      await click('#journal');
+      await click('[data-tab=echoes]');
+      assert.equal(await el('[data-action=ribbon]').count(), 0);
+      await click('[data-action=find-echo]');
+      await scene('play');
+      assert.ok((await save()).known.includes('home'));
       const client = await page.context().newCDPSession(page);
       const r = await el('[data-dir="-1"]').boundingBox();
       const pos = { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), id: 5 };
@@ -399,4 +447,58 @@ test('The same-origin embedded game reports its live height and survives unavail
       await frame.locator('#app[data-scene=play]').waitFor();
     },
     { width: 1320, height: 910 }
+  ));
+
+test('Touch swaps and a local PNG on a 320 pixel screen, with a completed memory fixture', () =>
+  withPage(
+    async ({ page, go, click, el, check, save }) => {
+      const s = {
+        ...fresh(),
+        visited: [...places],
+        memories: [...places],
+        known: [...places],
+        met: ['zofa'],
+        charm: 'hare',
+      };
+      await page.addInitScript((s) => {
+        localStorage.setItem('bellwood.v1.journey', JSON.stringify(s));
+        localStorage.setItem('bellwood.v1.options', JSON.stringify({ muted: true }));
+      }, s);
+      await go('sk');
+      await click('#resume');
+      await click('#journal');
+      await click('[data-tab=echoes]');
+      await click('[data-action=ribbon]');
+      await check();
+      await click('[data-piece="0"]');
+      assert.equal(await el('[data-piece="0"]').getAttribute('aria-pressed'), 'true');
+      await click('[data-piece="0"]');
+      assert.equal(await el('[data-piece="0"]').getAttribute('aria-pressed'), 'false');
+      for (let i = 0; i < 5 && (await el('[data-complete=false]').count()); i++) {
+        await click('[data-action=stitch-hint]');
+        const pair = await el('.proposed').evaluateAll((els) => els.map((e) => e.dataset.piece));
+        for (const n of pair) await click('[data-piece="' + n + '"]');
+      }
+      await el('[data-complete=true]').waitFor();
+      await check();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        click('[data-action=stitch-save]'),
+      ]);
+      assert.equal(download.suggestedFilename(), 'bellwood-stuha.png');
+      const bytes = await readFile(await download.path());
+      assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
+      assert.ok(bytes.length > 80000);
+      assert.deepEqual((await save()).memories, s.memories);
+      await page.setViewportSize({ width: 720, height: 370 });
+      await check();
+      await click('#close');
+      await click('#close');
+      await click('#map');
+      await el('#where').selectOption('glade');
+      await check();
+      await click('#take-path');
+      assert.equal((await save()).place, 'glade');
+    },
+    { touch: true, width: 320, height: 650 }
   ));

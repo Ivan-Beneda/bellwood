@@ -1,0 +1,464 @@
+.road {
+  stroke: #8c502f;
+  stroke-width: 1.55;
+  stroke-dasharray: 3 3;
+}
+.road[data-open='false'] {
+  stroke: #694732;
+  stroke-width: 1.3;
+  stroke-opacity: 0.56;
+  stroke-dasharray: 0.36 3.8;
+}
+.road.picked {
+  stroke: #b83225;
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.map-place span {
+  position: relative;
+}
+.map-place.pointed span {
+  outline: 3px solid #fff9d1;
+  box-shadow:
+    0 0 0 5px #a53224,
+    0 6px 6px #4e291c88;
+}
+.map-place.pointed b {
+  background: #933729;
+  color: #fff4d2;
+}
+.map-memory {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  background: #ffdd7d;
+  border: 1px solid #7d3323;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  color: #892f22;
+}
+.map-place .map-memory .icon {
+  width: 15px;
+  height: 15px;
+}
+.map-key {
+  margin: 0.75em 0;
+  gap: 0.45em 1.05em;
+}
+.itinerary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid #b39257a1;
+  padding-top: 0.85em;
+}
+.itinerary select,
+.itinerary button,
+.band-preface button,
+.stitch-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 46px;
+  font: 700 clamp(16px, 2.38cqh, 20px)/1.13 var(--copy);
+  padding: 0.45em 0.82em;
+  color: var(--cream);
+  background: #14333b;
+  border: 1px solid #aa814f;
+  border-radius: 9px 3px;
+  cursor: pointer;
+}
+.itinerary button,
+.band-preface button,
+.stitch-actions [data-action='stitch-save'] {
+  background: linear-gradient(#b8432c, #872431);
+  border-color: #ffbf68;
+  box-shadow: inset 0 0 0 2px #832829;
+}
+.itinerary button:disabled,
+.stitch-actions button:disabled {
+  opacity: 0.52;
+}
+.itinerary select {
+  font-size: clamp(16px, 2.17cqh, 18px);
+  color: var(--amber);
+  pointer-events: auto;
+}
+.itinerary select:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+.itinerary p {
+  line-height: 1.19;
+  font-size: 0.94em;
+}
+#crossing {
+  font-weight: 700;
+  color: var(--cream);
+}
+#destination {
+  color: var(--soft);
+  margin-top: 4px;
+}
+.echo-total {
+  font-size: 0.77em;
+  color: var(--amber);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.listen {
+  position: relative;
+}
+.sample-row,
+.patches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-block: 3px double #ebb95e;
+  background:
+    linear-gradient(90deg, transparent 0 46%, #ffc5870a 50% 98%, transparent 100%) 0 0/5px 5px,
+    linear-gradient(180deg, #ae382e, #8c252d);
+  gap: 5px;
+  padding: 10px 6px;
+  color: #ffe09e;
+}
+.sample-row > * {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px dashed #ffc587a6;
+  display: grid;
+  place-items: center;
+}
+.sample-row i {
+  background: #7a2526;
+}
+.sample-row i .icon {
+  width: 54%;
+  height: auto;
+  color: #ffddaa;
+}
+.band-preface {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0.6em 0;
+}
+.band-preface > div {
+  flex: 1;
+}
+.band-preface h3 {
+  margin-bottom: 0.14em;
+  font-size: 1.08em;
+}
+.band-preface p {
+  font-size: 0.91em;
+  color: var(--soft);
+}
+.band-preface button {
+  max-width: 45%;
+}
+.sheet-ribbon {
+  width: min(982px, 100%);
+  padding: clamp(20px, 4cqh, 40px) clamp(18px, 3cqw, 42px);
+}
+.legend-line,
+.stitch-actions,
+.ends {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.legend-line {
+  font-weight: 700;
+  color: var(--amber);
+  margin: 0 auto 15px;
+}
+.legend-line .icon {
+  width: 24px;
+}
+.patches {
+  gap: 7px;
+  padding: 13px 10px;
+}
+.patch {
+  display: block;
+  position: relative;
+  min-width: 0;
+  touch-action: manipulation;
+  border: 2px solid #6f1c25;
+  outline: 1px dotted #e8ba73;
+  outline-offset: 0;
+  background: #182e36;
+  padding-top: 9px;
+  transition:
+    transform 0.19s ease,
+    border-color 0.17s ease;
+}
+.patch[aria-pressed='true'] {
+  border-color: #ffd883;
+  transform: translateY(-8px);
+  box-shadow: 0 7px 10px #35162396;
+}
+.patch.proposed {
+  border-color: var(--mint);
+  outline: 2px solid #143d43;
+}
+.patch.singing {
+  box-shadow: inset 0 0 0 3px var(--amber);
+  border-color: var(--amber);
+}
+.patch.singing .ends {
+  background: #c37731;
+  color: #fffbe4;
+}
+.patch em {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  background: #10232bba;
+  color: #f2d594;
+  line-height: 1;
+  font-style: normal;
+  font-size: 16px;
+  min-width: 1em;
+}
+.patch canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.ends {
+  position: relative;
+  justify-content: space-between;
+  font-size: clamp(16px, 1.9cqw, 22px);
+  gap: 0;
+  padding: 5px;
+  color: #ffdf8a;
+  background: #3c2326;
+}
+.ends span {
+  font-size: 0.86em;
+  line-height: 1;
+}
+.ends i {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #c99164;
+  width: 1.54em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ends i .icon {
+  width: 1.03em;
+}
+.ends i.joined {
+  border: 1px solid #e4efd3;
+  color: #12333b;
+  background: var(--mint);
+}
+#ribbon-tip {
+  max-width: 670px;
+  min-height: 2.55em;
+  text-align: center;
+  text-wrap: pretty;
+  margin: 1.13em auto 0.8em;
+}
+[data-complete='true'] #ribbon-tip {
+  font-family: var(--title);
+  font-size: 1.1em;
+  color: var(--cream);
+}
+@media (hover: hover) {
+  .patch:hover,
+  .itinerary button:hover:not(:disabled),
+  .stitch-actions button:hover:not(:disabled),
+  .band-preface button:hover {
+    filter: brightness(1.16);
+  }
+  .patch:hover {
+    border-color: var(--amber);
+  }
+}
+@container (max-width:840px) or (max-height:490px) {
+  .echo-total {
+    position: absolute;
+    bottom: -6px;
+    right: -3px;
+    background: #24363d;
+    border: 1px solid #bd8d4a;
+    border-radius: 5px;
+    padding: 2px 4px;
+    font-size: 12px;
+    line-height: 1.06;
+  }
+}
+@container (max-width:765px) {
+  .patches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px 8px;
+    padding: 9px 8px;
+  }
+  .patch canvas {
+    max-width: 103px;
+    margin-inline: auto;
+  }
+  .ribbon-body {
+    max-width: 465px;
+    margin: auto;
+  }
+  .itinerary {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .itinerary > div {
+    grid-area: 2/1/3/-1;
+  }
+  .itinerary select {
+    width: 100%;
+    min-width: 0;
+  }
+  .itinerary p {
+    font-size: 0.93em;
+  }
+  .map-key {
+    gap: 0.4em 1em;
+    font-size: 16px;
+  }
+  .map-place b {
+    font-size: 15px;
+  }
+  .legend-line {
+    margin-bottom: 10px;
+  }
+  .sample-row {
+    gap: 3px;
+    padding: 7px 4px;
+  }
+}
+@container (max-width:500px) {
+  .stitch-actions {
+    gap: 6px;
+  }
+  .stitch-actions button {
+    flex: 1;
+    padding: 0.42em 0.22em;
+    gap: 0.22em;
+  }
+  .sheet-ribbon {
+    padding: 19px 14px;
+  }
+  .patches {
+    gap: 10px 6px;
+    padding: 9px 5px;
+  }
+  .ends {
+    padding: 4px 2px;
+  }
+  .ends i {
+    width: 23px;
+  }
+  #ribbon-tip {
+    font-size: 0.96em;
+    margin: 0.65em auto;
+  }
+  .map-key {
+    font-size: 15px;
+    gap: 4px 11px;
+  }
+  .itinerary {
+    padding-top: 0.56em;
+  }
+  .itinerary select,
+  .itinerary button {
+    padding: 0.44em 0.56em;
+  }
+  .band-preface button {
+    padding-inline: 0.6em;
+  }
+  .band-preface h3 {
+    font-size: 1.04em;
+  }
+  .band-preface p {
+    font-size: 0.89em;
+  }
+  .map-memory {
+    width: 18px;
+    height: 18px;
+  }
+  .map-place .map-memory .icon {
+    width: 13px;
+  }
+}
+@container (max-width:365px) {
+  .map-key {
+    font-size: 14px;
+  }
+  .stitch-actions button .icon,
+  .band-preface button .icon {
+    display: none;
+  }
+  .sheet-ribbon .divider {
+    margin: 6px auto;
+  }
+  .sheet-ribbon .legend-line {
+    font-size: 16px;
+  }
+  .sheet-ribbon h2 {
+    font-size: 24px;
+  }
+}
+@container (max-height:500px) and (min-width:570px) {
+  .sheet-ribbon .divider,
+  .legend-line {
+    display: none;
+  }
+  .patches {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+    margin-top: 8px;
+  }
+  .ribbon-body {
+    max-width: 100%;
+  }
+  .patch canvas {
+    max-width: 76px;
+  }
+  .ends {
+    padding: 2px;
+  }
+  .patch {
+    padding-top: 2px;
+  }
+  .ends span,
+  .map-key {
+    display: none;
+  }
+  #ribbon-tip {
+    font-size: 16px;
+    min-height: 0;
+    margin: 6px auto;
+  }
+  .itinerary {
+    gap: 7px;
+    padding: 6px 0;
+    grid-template-columns: auto 1fr auto;
+  }
+  .itinerary > div {
+    grid-area: auto;
+  }
+  .itinerary p {
+    font-size: 15px;
+  }
+  .itinerary select,
+  .itinerary button {
+    font-size: 15px;
+    padding: 0.4em;
+  }
+}

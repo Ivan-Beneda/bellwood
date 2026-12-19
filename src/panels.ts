@@ -33,13 +33,14 @@ import { icon, type Icon, crest, divider } from './icons.ts';
 import { type Line, aftermath, epilogue } from './story.ts';
 import { actorHeight } from './players.ts';
 import { type Mix } from './sound.ts';
+import { type Ribbon, previewBand, title as ribbonTitle, stitchBoard } from './ribbon.ts';
 import { mapView } from './cartography.ts';
 
 export interface Settings extends Mix {
   motion: boolean;
   guide: boolean;
 }
-export type Sheet = 'pause' | 'settings' | 'help' | 'again' | 'map' | 'journal';
+export type Sheet = 'pause' | 'settings' | 'help' | 'again' | 'map' | 'journal' | 'ribbon';
 export const tabs = ['voices', 'gifts', 'echoes', 'endings'] as const;
 export type Tab = (typeof tabs)[number];
 export type Goal = { at: Place; spot: Spot };
@@ -105,7 +106,11 @@ function pinIcon(s: Journey, m: Spot): Icon {
   if (m.kind === 'gift')
     return s.gifts.includes(m.spirit) ? 'check' : s.tones[m.spirit] ? 'gift' : 'lock';
   if (m.kind === 'trial')
-    return s.solved.includes(m.spirit) ? 'check' : s.met.includes(actors[m.spirit]) ? m.spirit : 'lock';
+    return s.solved.includes(m.spirit)
+      ? 'check'
+      : s.met.includes(actors[m.spirit])
+        ? m.spirit
+        : 'lock';
   return m.kind === 'bell' ? 'bell' : 'book';
 }
 function pinHeight(m: Spot) {
@@ -172,8 +177,8 @@ export function playScreen(t: Say, s: Journey, g: Goal, settings: Settings) {
       <button data-action="act" id="act" class="act" aria-keyshortcuts="E" aria-label="E ${talk}"><kbd>E</kbd> ${icon('talk')}<span>${talk}</span></button>
       ${
         s.charm
-          ? `<button data-action="listen" id="listen" class="listen" title="${listen} · Q" aria-keyshortcuts="Q" aria-label="Q ${listen}">
-        <kbd>Q</kbd> ${icon('bell')}<span>${listen}</span></button>`
+          ? `<button data-action="listen" id="listen" class="listen" title="${listen} · Q" aria-keyshortcuts="Q" aria-label="Q ${listen} · ${s.memories.length}/6">
+        <kbd>Q</kbd> ${icon('bell')}<span>${listen}</span><b class="echo-total" aria-hidden="true">${s.memories.length}/6</b></button>`
           : ''
       }
     </div>
@@ -307,15 +312,15 @@ function journalBody(t: Say, s: Journey, tab: Tab) {
     <p>${done ? story : detail}</p></details>`;
   if (tab === 'echoes') {
     return (
-      intro(
-        t(
-          'Zazvoníš tlačidlom Q alebo zvončekom. Na každom mieste nájdeš jednu ozvenu.',
-          'Press Q or the handbell to listen. Each place holds one echo.'
-        ) +
-          ' · ' +
-          s.memories.length +
-          '/6'
-      ) +
+      previewBand(t, s) +
+      (s.memories.length === 6
+        ? ''
+        : intro(
+            t(
+              'Zazvoníš tlačidlom Q alebo zvončekom. Na každom mieste nájdeš jednu ozvenu.',
+              'Press Q or the handbell to listen. Each place holds one echo.'
+            )
+          )) +
       places
         .map((k) => {
           const found = s.memories.includes(k);
@@ -443,18 +448,22 @@ export function sheet(
   name: Sheet,
   tab: Tab,
   opts: Settings,
-  local: boolean
+  local: boolean,
+  ribbon: Ribbon,
+  destination?: Place
 ) {
   const titles: Record<Sheet, string> = {
     pause: t('Prestávka', 'Paused'),
     again: t('Začať odznova?', 'Start over?'),
     map: t('Mapa doliny', 'Valley map'),
+    ribbon: ribbonTitle(t),
     journal: t('Milin zápisník', 'Mila’s journal'),
     help: t('Ako hrať', 'How to play'),
     settings: t('Nastavenia', 'Settings'),
   };
   let body = '';
-  if (name === 'map') body = mapView(s, t);
+  if (name === 'map') body = mapView(s, t, destination);
+  if (name === 'ribbon') body = stitchBoard(t, ribbon);
   if (name === 'journal') body = journal(t, s, tab);
   if (name === 'help') body = helpMenu(t);
   if (name === 'settings') body = settingsMenu(t, lang, opts);

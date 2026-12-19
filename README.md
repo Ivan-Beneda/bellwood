@@ -13,10 +13,17 @@ Play as Mila, Žofa’s granddaughter, in a short illustrated role-playing adven
 - Tap the marker above Žofa, or press **E** to walk over and speak. Choose the copper leaf to reveal hidden echoes, or the hare for a quicker step.
 - Visit the three keepers in any order. Turn the linked floodgates, weave one continuous thread and answer three melodies. Each puzzle has a hint. Every melody can be read on screen.
 - Take a gift back to another place. A dry fern, a torn banner and a silent set of chimes hold clues to the white stag’s request.
-- Find a memory of Mila’s mother in each of the six locations. Two of the four endings depend on optional discoveries.
+- Find a memory of Mila’s mother in each of the six locations. A red thread from the handbell points to the active memory. Two of the four endings depend on optional discoveries.
+- Open **Journal → Echoes** to see a new cross-stitched patch for each memory. Collect all six to make the red ribbon that Mother mentioned to Ruža. Swap two patches at a time until the symbols form an unbroken line from sun to star. Listen to the sequence of bell phrases or follow the lit patches with sound muted. Visit the cottage again after you finish.
 - Each ending has an illustrated scene. Choose **View scene** to save a postcard, or **Back to the bell** to explore another choice. Starting over keeps the endings in Mila’s journal.
 
 [Conversation](docs/conversation.webp) · [The white stag](docs/forest.webp) · [Touch layout](docs/phone.webp) · [Title screen](docs/title.webp)
+
+![The six hand-drawn cross-stitch patches in the basket ribbon puzzle](docs/ribbon.webp)
+
+[Finished ribbon on a phone](docs/stitched-phone.webp) · [Journal](docs/echoes-phone.webp) · [The completed knot over Žofa’s door](docs/knot.webp) · [Download an example from the game](docs/bellwood-stuha.png)
+
+The **[Valley map](docs/map.webp)** previews a walking route as you focus a location, hover its marker or choose a destination from the list. The red line follows the open paths. The markers still take you straight to a place you have visited, or set a guide for a new one. A small gold sprig marks each recovered memory.
 
 ## Controls
 
@@ -30,6 +37,7 @@ Play as Mila, Žofa’s granddaughter, in a short illustrated role-playing adven
 | Listen for an echo | Q | Ring the handbell |
 | Map and fast travel | M | Map icon |
 | Tasks, skills and echoes | J | Journal icon |
+| Choose ribbon pieces | 1–6, H for a hint, Backspace to undo | Select two pictures to exchange them |
 | Puzzle hint | H | Hint |
 | Pause and resume | P | Pause icon, then Resume |
 | Close a panel or pause in the field | Escape | Close icon or pause icon |
@@ -57,10 +65,15 @@ To test a browser, install Chromium with `npx playwright install chromium`, then
 - [Canvas renderer](src/view.ts) combines seeded scenery, animated character rigs, weather, foreground plants and individual field effects. The scenery is built in memory. The illustrated postcard is [drawn locally](src/postcard.ts) from the same shapes.
 - [Web Audio](src/sound.ts) synthesizes the score, bell partials, footsteps and wind on demand. The final chord follows the player’s promises. Music, sound, volume, motion and the guide arrow can be adjusted independently.
 
+## Design references
+
+- [ÚĽUV’s account of the embroidery sampler from Polomka](https://uluv.sk/casopis-rud/1-2004/vzorkovnik-vysiviek-z-polomky/) describes geometric cross-stitch work. [Slovakia Travel on Čičmany](https://slovakia.travel/en/cicmany) connects painted timber buildings with ornament on cloth. The six [15 × 15 stitch charts](src/fabric.ts) are original illustrations of fictional memories. The setting combines references from different parts of Slovakia.
+- [Pentiment’s art direction](https://pentiment.obsidian.net/) provided a useful example of carrying a craft medium across the world and its interface. Bellwood repeats the valley’s ornaments inside the journal and the printed ribbon. [Inkle’s design notes on 80 Days](https://www.inklestudios.com/2014/04/15/so-what-is-eighty-days) informed the decision to let the route preview reflect choices made during conversations. Sources reviewed on 18 December 2026.
+
 ## Scope and credits
 
 Bellwood is an original, AI-assisted portfolio prototype. Its setting and characters draw on Slovak mountain folklore, painted timber houses, embroidered textiles and shepherd music. The story, vector artwork, animation and score were created for this game.
 
-The game keeps one journey and its settings in the current browser. Completed puzzles and choices persist. Leaving an unfinished puzzle starts that puzzle over. If storage is unavailable, the current tab keeps the journey in memory. There is no account, cloud sync, analytics service or remote game API.
+The game keeps one journey and its settings in the current browser. Completed puzzles and choices persist. Leaving a keeper’s unfinished puzzle starts that puzzle over. The optional basket ribbon stays as arranged during the current journey in this tab. Reloading rebuilds it from the collected memories with the pieces mixed. It has no bearing on the four endings. If storage is unavailable, the current tab keeps the journey in memory. There is no account, cloud sync, analytics service or remote game API.
 
 [Alegreya](https://github.com/huertatipografica/Alegreya) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) are by their respective project authors. The build bundles the Latin and extended Latin font files from Fontsource with both SIL Open Font License 1.1 notices. TypeScript, esbuild and Playwright are development tools.

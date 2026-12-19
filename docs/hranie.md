@@ -24,7 +24,9 @@ Hráš za Milu. Oslov Žofu pri drevenici a vyber si odznak. Medený lístok ti 
 | Prestávka | P | Ikona prestávky |
 | Zavretie okna alebo prestávka na ceste | Esc | Krížik alebo ikona prestávky |
 
-Šípka pri úlohe ukazuje, kadiaľ ísť. Keď na ňu ťukneš, Mila sama prejde k najbližšiemu cieľu. Na mape môžeš označiť iné miesto alebo sa hneď vrátiť na navštívené miesto. Cieľ si môžeš vybrať aj v zápisníku.
+Šípka pri úlohe ukazuje, kadiaľ ísť. Keď na ňu ťukneš, Mila sama prejde k najbližšiemu cieľu. Na mape môžeš označiť iné miesto alebo sa hneď vrátiť na navštívené miesto. Zvoľ si cieľ v zozname pod mapou. Červená čiara ukáže priechodnú cestu. Keď získaš hlas vetra alebo priadze, sprístupní sa aj skratka. Zlatý lístok označuje miesto, na ktorom si už našla ozvenu. Cieľ si môžeš vybrať aj v zápisníku.
+
+![Cesta z Tichého Brodu na Vetrnú hoľu po otvorení skratky](map.webp)
 
 ## Kde začať
 
@@ -39,6 +41,18 @@ Poradie je na tebe. Po každej hádanke sa vráť za strážcom hlasu a rozhodni
 Zazvoníš a na danom mieste sa ozve mamin hlas. Pristúp k záblesku v tráve a zachyť ozvenu. Na každom zo šiestich miest sa skrýva jedna.
 
 V zápisníku otvor **Dary**. Každý hlas ťa naučí zručnosť, ktorou pomôžeš na inom mieste. Keď sa ti podarí oživiť papraď, zošiť zástavu a rozozvučať zvončeky, vyhľadaj bieleho jeleňa.
+
+## Stuha na košík
+
+V spomienke z Lúky víl poprosí mama o červenú stuhu na košík. V zápisníku otvor **Ozveny**. Každá nájdená spomienka pridá jeden kúsok výšivky. Tlačidlo s názvom miesta ťa nasmeruje k chýbajúcej ozvene. Keď zazvoníš, od zvončeka sa k nej natiahne červená nitka.
+
+Po šiestej spomienke zvoľ **Zošiť**. Ťukni postupne na dva kúsky alebo stlač príslušné čísla od 1 do 6. Rovnaké značky patria k sebe. Na začiatku má svietiť slnko a na konci hviezda. Kláves **H** označí vhodnú dvojicu, **Backspace** vráti poslednú výmenu.
+
+![Výšivka s motívmi šiestich ozvien](ribbon.webp)
+
+Každý kúsok má svoju krátku melódiu. Pri prehrávaní sa zvýrazní aj s vypnutým zvukom. Hotovú stuhu si môžeš uložiť ako [obrázok PNG](bellwood-stuha.png). V Tichom Brode sa potom pozri nad dvere drevenice. Usporiadanie výšivky zostane zachované do obnovenia stránky alebo začatia novej hry. Spomienky ostávajú v zápisníku aj po obnovení stránky.
+
+## Po svitaní
 
 Po svitaní môžeš vybrať **Pozrieť scénu** a uložiť si pohľadnicu. Cez **Späť k zvonu** sa vrátiš pred posledné rozhodnutie. Nová hra nahradí uloženú cestu po potvrdení. Odomknuté závery ostanú v zápisníku.
 

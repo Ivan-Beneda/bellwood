@@ -4,7 +4,7 @@ import { type Vista, paintSky, paintMiddle, middleWidth, skyWidth, suns, fir } f
 import { forestLine, pathFloor, nearPlants, frontWidth, boulder, oak, frond } from './grove.ts';
 import { buildings, objects, tower, cottage, lantern, bell } from './houses.ts';
 import { actor, heroine, moth } from './players.ts';
-import { livedIn } from './living.ts';
+import { livedIn, memoryThread, tiedRibbon } from './living.ts';
 import { reunion } from './reunion.ts';
 
 interface Layer {
@@ -22,6 +22,8 @@ export interface Frame {
   still: boolean;
   talking?: string;
   hover?: number;
+  stitched?: boolean;
+  seeking?: boolean;
 }
 const height = 720;
 const landscape = (id: Place, zoom: number) => {
@@ -75,7 +77,18 @@ function coverEdge(p: Paint, r: Roll, w: number, hero: number) {
     edge + 125,
     575,
   ]);
-  p.poly('#966339', [edge - 48, 564, edge + 1, 542, edge + 173, 544, edge + 34, 556, edge - 27, 569]);
+  p.poly('#966339', [
+    edge - 48,
+    564,
+    edge + 1,
+    542,
+    edge + 173,
+    544,
+    edge + 34,
+    556,
+    edge - 27,
+    569,
+  ]);
   p.poly('#1e3533', [
     edge - 44,
     575,
@@ -116,7 +129,15 @@ export function coverPlate(p: Paint, id: Vista, w: number, hero: number) {
   p.at(0, 0);
   for (let x = 0; x < w + 22; x += r(6, 19)) {
     const h = Math.abs(x - (hero - 264)) * 0.42;
-    fir(p, r, x, r(626, 690), r(58, 142) + h, pick(r, ['#1a3641', '#163239', '#243438']), '#8e653b');
+    fir(
+      p,
+      r,
+      x,
+      r(626, 690),
+      r(58, 142) + h,
+      pick(r, ['#1a3641', '#163239', '#243438']),
+      '#8e653b'
+    );
   }
   p.up();
   if (!narrow) {
@@ -158,7 +179,8 @@ function weather(p: Paint, id: Vista, w: number, cam: number, t: number, still: 
       const rate = r(0.44, 1.35);
       const ox = r(0, 2500);
       const y = ((r(0, 810) + t * rate * (wet ? 838 : 56)) % 810) - 60;
-      const x = ((ox + 90000 - cam * r(0.3, 1.05) - (wet ? y * 0.28 : t * 37 * rate)) % (w + 180)) - 80;
+      const x =
+        ((ox + 90000 - cam * r(0.3, 1.05) - (wet ? y * 0.28 : t * 37 * rate)) % (w + 180)) - 80;
       if (wet) p.line('#c9fffd6b', 0.58 * rate, x, y, x - 5 * rate, y + 19 * rate);
       else if (snow) p.oval('#faf2ddcb', x + Math.sin(y * 0.028) * 15, y, rate * 1.91);
       else if (leaves && i % 5 === 1)
@@ -286,7 +308,9 @@ export class View {
     this.layers = [];
     if (id === 'cover' || id === 'morning') {
       this.coverX = this.w * (this.w < 780 ? (id === 'morning' ? 0.51 : 0.66) : 0.762);
-      this.backdrop = plate(this.w, height, this.ratio, (p) => coverPlate(p, id, this.w, this.coverX));
+      this.backdrop = plate(this.w, height, this.ratio, (p) =>
+        coverPlate(p, id, this.w, this.coverX)
+      );
     } else {
       this.layers = landscape(id, this.ratio);
       this.backdrop = plate(this.w, height, this.canvas.height / height, () => {});
@@ -388,6 +412,7 @@ export class View {
     p.at(-this.cam, 0);
     objects(p, s, t);
     livedIn(p, s, t);
+    if (id === 'home' && f.stitched) tiedRibbon(p, t);
     if (id === 'home') fire(p, 1877, ground(id, 1770) - 470, t);
     if (id === 'peak') fire(p, 555, ground(id, 631) - 341, t);
     if (f.target !== null) {
@@ -410,8 +435,10 @@ export class View {
         actor(p, mark.who, mark.x, y - 3, t, facing, 1.04, f.talking === mark.who);
       }
       if (mark.kind === 'memory') {
-        if (visible(s, mark)) spiritLight(p, mark.x, y - 54, t);
-        else if (!s.memories.includes(id)) {
+        if (visible(s, mark)) {
+          if (f.seeking) memoryThread(p, s.x, ground(id, s.x), mark.x, t);
+          spiritLight(p, mark.x, y - 54, t);
+        } else if (!s.memories.includes(id)) {
           for (let i = 0; i < 4; i++)
             p.star('#fde28f', mark.x + Math.sin(i + t) * 16, y - 14 - i * 5, 2.8);
         }

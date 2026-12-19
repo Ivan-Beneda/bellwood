@@ -1,4 +1,8 @@
 import './style.css';
+import './ribbon.css';
+import { previewRoute } from './cartography.ts';
+import { Ribbon, allEchoes, motif, stitchBoard } from './ribbon.ts';
+import { paintSamples, saveRibbon } from './fabric.ts';
 import { View, type Frame } from './view.ts';
 import { icon } from './icons.ts';
 import { Paint } from './paint.ts';
@@ -63,6 +67,57 @@ let reward: Spirit | undefined;
 let challenge: PuzzleView | undefined;
 let destination: Destination | undefined;
 let tab: Tab = 'voices';
+let band = new Ribbon();
+let melody = 0;
+let phrase = 0;
+function stopSong() {
+  clearTimeout(melody);
+  melody = 0;
+  phrase = 0;
+  ui.querySelectorAll('.singing').forEach((el) => el.classList.remove('singing'));
+  const btn = ui.querySelector('[data-action=tune]');
+  if (btn) btn.innerHTML = icon('play') + t('Zahrať', 'Play');
+}
+function sing() {
+  if (sheets.at(-1) !== 'ribbon' || document.hidden) {
+    stopSong();
+    return;
+  }
+  if (phrase >= 6) {
+    stopSong();
+    return;
+  }
+  const index = phrase++;
+  const patch = band.tiles[index];
+  ui.querySelectorAll('[data-piece]').forEach((el, n) =>
+    el.classList.toggle('singing', n === index)
+  );
+  const btn = ui.querySelector('[data-action=tune]')!;
+  btn.innerHTML = icon('pauseSolid') + t('Zastaviť', 'Stop');
+  motif[patch].forEach((n, j) => audio.ring(n, j * 0.22, j === 0 ? 0.37 : 0.25));
+  melody = window.setTimeout(sing, 780);
+}
+function showBand() {
+  stopSong();
+  const panel = ui.querySelector<HTMLElement>('.ribbon-body');
+  if (!panel) return;
+  panel.outerHTML = stitchBoard(t, band);
+  paintSamples(ui);
+}
+function piece(index: number) {
+  if (sheets.at(-1) !== 'ribbon' || !allEchoes(state) || !band.tiles[index]) return;
+  if (band.done) {
+    stopSong();
+    motif[band.tiles[index]].forEach((n, j) => audio.ring(n, 0.19 * j, 0.32));
+    return;
+  }
+  band.choose(index);
+  showBand();
+  if (focusMode)
+    ui.querySelector<HTMLElement>('[data-piece="' + index + '"]')?.focus({ preventScroll: true });
+  if (band.done) sing();
+  else audio.ring(motif[band.tiles[index]][0], 0, 0.31);
+}
 const sheets: Sheet[] = [];
 const controls = new Set<string>();
 const taps = new Map<number, number>();
@@ -180,11 +235,16 @@ function render() {
   app.dataset.motion = options.motion ? 'reduced' : 'full';
   frame.still = options.motion;
   frame.hover = undefined;
+  frame.stitched = band.done;
+  frame.seeking = destination?.at === state.place && destination.kind === 'memory';
   frame.talking = page === 'talk' ? line?.speaker : undefined;
   forceFrame = true;
   quest = guide();
-  if (top) ui.innerHTML = sheet(t, lang, state, top, tab, options, session.local);
-  else if (page === 'title')
+  if (top) {
+    ui.innerHTML = sheet(t, lang, state, top, tab, options, session.local, band, destination?.at);
+    if (top === 'map') previewRoute(ui, state, t);
+    if (top === 'journal' || top === 'ribbon') paintSamples(ui);
+  } else if (page === 'title')
     ui.innerHTML = titleScreen(t, lang, options, session.journey, session.local);
   else if (page === 'play')
     ui.innerHTML = playScreen(t, state, quest, destination ? { ...options, guide: true } : options);
@@ -211,7 +271,9 @@ function render() {
   modalFocus();
   dialogueCamera();
   if (focusMode && (page === 'talk' || page === 'trial') && !top) {
-    ui.querySelector<HTMLElement>('.reply:not(:disabled),[data-turn]')?.focus({ preventScroll: true });
+    ui.querySelector<HTMLElement>('.reply:not(:disabled),[data-turn]')?.focus({
+      preventScroll: true,
+    });
   }
 }
 function positionHUD() {
@@ -281,6 +343,7 @@ function addSheet(name: Sheet) {
 function goBack() {
   if (sheets.length) {
     const old = sheets.pop();
+    if (old === 'ribbon') stopSong();
     if (old === 'pause') audio.sleep(false);
     render();
     return;
@@ -306,6 +369,7 @@ function pause() {
     addSheet('pause');
 }
 function lostFocus() {
+  stopSong();
   stop();
   save();
   if (!isTitle() && page !== 'end' && !sheets.length) addSheet('pause');
@@ -330,6 +394,7 @@ function showTitle() {
 }
 function start(newGame: boolean) {
   cancelPlayback();
+  if (newGame) band = new Ribbon();
   state = newGame ? fresh(session.journey?.gallery) : session.journey || fresh();
   if (newGame && view.w < 606) {
     // Frame both figures and leave room for the first marker on tall phones.
@@ -363,6 +428,7 @@ function enter(to: Place, fast = false) {
   save();
   render();
   announce(locations(t)[to]);
+  if (destination?.at === to && destination.kind === 'memory') listen();
 }
 function pin(to: Place, kind?: Spot['kind']) {
   sheets.length = 0;
@@ -420,7 +486,11 @@ function interact(m: Spot) {
     enter(m.to);
     return;
   }
-  if (m.kind === 'trial' && state.met.includes(actors[m.spirit]) && !state.solved.includes(m.spirit)) {
+  if (
+    m.kind === 'trial' &&
+    state.met.includes(actors[m.spirit]) &&
+    !state.solved.includes(m.spirit)
+  ) {
     save();
     beginTrial(m.spirit);
     return;
@@ -474,6 +544,17 @@ function answer(index: number) {
   }
   save();
   render();
+  if (!line && exchange?.mark.kind === 'memory') {
+    notify(
+      allEchoes(state)
+        ? t(
+            'Stuha na košík je pripravená v zápisníku. Otvor Ozveny.',
+            'Open Echoes in the journal to stitch Mother’s ribbon.'
+          )
+        : t('Nový kúsok výšivky · zápisník → Ozveny', 'A new patch · Journal → Echoes')
+    );
+    return;
+  }
   if (
     !line &&
     charm &&
@@ -608,7 +689,10 @@ function act(key: string, el?: HTMLElement) {
       void downloadCard(state, t).catch(() => {
         const note = get('card-error');
         if (note)
-          note.textContent = t('Pohľadnicu sa nepodarilo vytvoriť.', 'Could not create the postcard.');
+          note.textContent = t(
+            'Pohľadnicu sa nepodarilo vytvoriť.',
+            'Could not create the postcard.'
+          );
       });
       return;
     case 'return':
@@ -624,6 +708,44 @@ function act(key: string, el?: HTMLElement) {
     case 'map':
     case 'again':
       addSheet(key);
+      return;
+    case 'ribbon':
+      if (allEchoes(state) && sheets.at(-1) === 'journal') addSheet('ribbon');
+      return;
+    case 'find-echo': {
+      const k = el!.dataset.place as Place;
+      if (!state.charm || state.memories.includes(k)) return;
+      pin(k, 'memory');
+      if (k === state.place) listen();
+      else if (state.visited.includes(k)) enter(k, true);
+      return;
+    }
+    case 'piece':
+      piece(Number(el!.dataset.piece));
+      return;
+    case 'stitch-undo':
+      band.undo();
+      showBand();
+      ui.querySelector<HTMLElement>(
+        '[data-action=stitch-undo]:enabled,[data-action=stitch-hint]'
+      )?.focus({ preventScroll: true });
+      return;
+    case 'stitch-hint':
+      band.selected = null;
+      band.assist = true;
+      showBand();
+      ui.querySelector<HTMLElement>('[data-action=stitch-hint]')?.focus({ preventScroll: true });
+      return;
+    case 'tune':
+      if (melody) stopSong();
+      else sing();
+      return;
+    case 'stitch-save':
+      if (band.done && allEchoes(state))
+        void saveRibbon(state, t).catch(() => {
+          const tip = get('ribbon-tip');
+          if (tip) tip.textContent = t('Stuhu sa nepodarilo uložiť.', 'Unable to save the ribbon.');
+        });
       return;
     case 'voices':
     case 'journal':
@@ -735,7 +857,17 @@ ui.addEventListener('input', (e) => {
   audio.adjust();
   session.configure();
 });
+ui.addEventListener('change', (e) => {
+  if ((e.target as HTMLElement).id === 'where') previewRoute(ui, state, t);
+});
+function previewPin(e: Event) {
+  const place = (e.target as HTMLElement).closest<HTMLElement>('.map-place')?.dataset.place as
+    Place | undefined;
+  if (place) previewRoute(ui, state, t, place);
+}
+ui.addEventListener('focusin', previewPin);
 ui.addEventListener('pointerover', (e) => {
+  if (e.pointerType === 'mouse') previewPin(e);
   const pin = (e.target as Element).closest<HTMLElement>('[data-spot]');
   frame.hover = pin ? Number(pin.dataset.spot) : undefined;
   forceFrame = true;
@@ -792,9 +924,18 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const node = e.target as HTMLElement;
-  if (node instanceof HTMLInputElement) return;
+  if (node instanceof HTMLInputElement || node instanceof HTMLSelectElement) return;
   if (sheets.length) {
     const sheet = sheets.at(-1);
+    if (sheet === 'ribbon' && !e.repeat) {
+      userSound();
+      if (/^[1-6]$/.test(key)) piece(Number(key) - 1);
+      else if (!band.done && key === 'h') act('stitch-hint');
+      else if (!band.done && key === 'backspace') {
+        e.preventDefault();
+        act('stitch-undo');
+      }
+    }
     if (!e.repeat && ((key === 'm' && sheet === 'map') || (key === 'j' && sheet === 'journal')))
       goBack();
     return;
@@ -845,7 +986,12 @@ window.addEventListener('keydown', (e) => {
     if (key === 'h') act('hint');
     if (k.kind !== 'glade' && /^[1-4]$/.test(key)) trialInput(Number(key) - 1);
     if (k.kind === 'glade') {
-      const step: Record<string, number> = { arrowleft: -1, arrowright: 1, arrowup: -4, arrowdown: 4 };
+      const step: Record<string, number> = {
+        arrowleft: -1,
+        arrowright: 1,
+        arrowup: -4,
+        arrowdown: 4,
+      };
       if (step[key]) {
         e.preventDefault();
         trialInput(k.path.at(-1)! + step[key]);
@@ -873,7 +1019,9 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', lostFocus);
 window.addEventListener('focus', gainedFocus);
 window.addEventListener('pagehide', lostFocus);
-document.addEventListener('visibilitychange', () => (document.hidden ? lostFocus() : gainedFocus()));
+document.addEventListener('visibilitychange', () =>
+  document.hidden ? lostFocus() : gainedFocus()
+);
 window.addEventListener('resize', resize);
 new ResizeObserver(resize).observe(app);
 window.addEventListener('load', report);
@@ -881,7 +1029,8 @@ window.addEventListener('load', report);
 function move(dt: number) {
   const held = controls;
   let dir =
-    Number(held.has('d') || held.has('arrowright')) - Number(held.has('a') || held.has('arrowleft'));
+    Number(held.has('d') || held.has('arrowright')) -
+    Number(held.has('a') || held.has('arrowleft'));
   for (const d of taps.values()) dir += d;
   const target = frame.target;
   if (target !== null) dir = Math.sign(target - state.x);
@@ -921,7 +1070,10 @@ function tick(now: number) {
   const paused = sheets.includes('pause') || document.hidden;
   if (!paused) {
     artTime += dt;
-    audio.tick(page === 'title' || page === 'end' ? 'home' : state.place, page === 'trial');
+    audio.tick(
+      page === 'title' || page === 'end' ? 'home' : state.place,
+      page === 'trial' || sheets.at(-1) === 'ribbon'
+    );
     if (isField()) {
       move(dt);
       if (frame.pulse > 0) {
