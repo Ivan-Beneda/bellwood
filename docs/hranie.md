@@ -8,6 +8,10 @@ Hráš za Milu. Oslov Žofu pri drevenici a vyber si odznak. Medený lístok ti 
 
 ![Začiatok hry v Tichom Brode](phone.webp)
 
+## Dvanásť okien
+
+Z hlavnej ponuky alebo po svitaní vstúpiš do [papierového divadla](windows.md). Zbieraj hviezdy na ostrovoch, prechádzaj po tenkom ľade a zvonicami prepínaj slnečné a mesačné stuhy. Tri rozhodnutia ovplyvnia cestu aj poslednú stranu. Rozpracované scény zostávajú v Knihe okien.
+
 ## Ovládanie
 
 | Činnosť | Klávesnica | Myš alebo dotyk |
@@ -50,10 +54,10 @@ Po šiestej spomienke zvoľ **Zošiť**. Ťukni postupne na dva kúsky alebo stl
 
 ![Výšivka s motívmi šiestich ozvien](ribbon.webp)
 
-Každý kúsok má svoju krátku melódiu. Pri prehrávaní sa zvýrazní aj s vypnutým zvukom. Hotovú stuhu si môžeš uložiť ako [obrázok PNG](bellwood-stuha.png). V Tichom Brode sa potom pozri nad dvere drevenice. Usporiadanie výšivky zostane zachované do obnovenia stránky alebo začatia novej hry. Spomienky ostávajú v zápisníku aj po obnovení stránky.
+Každý kúsok má svoju krátku melódiu. Pri prehrávaní sa zvýrazní aj s vypnutým zvukom. Hotovú stuhu si môžeš uložiť ako [obrázok PNG](bellwood-stuha.png). V Tichom Brode sa potom pozri nad dvere drevenice. Usporiadanie výšivky aj spomienky zostanú zachované po obnovení stránky. História výmen na vrátenie krokov vydrží iba do obnovenia. Nová cesta začne s premiešanými kúskami.
 
 ## Po svitaní
 
 Po svitaní môžeš vybrať **Pozrieť scénu** a uložiť si pohľadnicu. Cez **Späť k zvonu** sa vrátiš pred posledné rozhodnutie. Nová hra nahradí uloženú cestu po potvrdení. Odomknuté závery ostanú v zápisníku.
 
-Postup a nastavenia sa ukladajú v prehliadači na danom zariadení. Rozpracovaná hádanka sa po odchode začne odznova. Ak prehliadač neumožní ukladanie, postup vydrží iba v otvorenej karte.
+Postup a nastavenia sa ukladajú v prehliadači na danom zariadení. Rozpracovaná hádanka jedného z troch strážcov sa po odchode začne odznova. Ak prehliadač neumožní ukladanie, postup vydrží iba v otvorenej karte.

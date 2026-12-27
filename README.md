@@ -8,6 +8,14 @@ Play as Mila, Žofa’s granddaughter, in a short illustrated role-playing adven
 
 ![Mila and Grandmother Žofa at the cottage in Stillford](docs/preview.webp)
 
+## A second tale · Twelve Windows
+
+Open **Twelve Windows** from the title or any ending. Carry starlight to twelve cottages. A wooden bridge holds, blue ice cracks and bells swap the open sun and moon ribbons. Each of three keepers can remember a promise from the first tale. Choose a different crossing for each of their questions to discover another last page.
+
+[Rules in English and Slovak](docs/windows.md) · [A crossing on a phone](docs/windows-phone.webp) · [Eight endings and the route solver](src/procession.ts)
+
+![A winter paper theatre in which Mila collects stars and crosses fragile ice](docs/windows.webp)
+
 ## A first journey
 
 - Tap the marker above Žofa, or press **E** to walk over and speak. Choose the copper leaf to reveal hidden echoes, or the hare for a quicker step.
@@ -39,6 +47,7 @@ The **[Valley map](docs/map.webp)** previews a walking route as you focus a loca
 | Tasks, skills and echoes | J | Journal icon |
 | Choose ribbon pieces | 1–6, H for a hint, Backspace to undo | Select two pictures to exchange them |
 | Puzzle hint | H | Hint |
+| Hide the field controls for a view of the valley | V, then V to return | Pause → Hide controls, then tap to return |
 | Pause and resume | P | Pause icon, then Resume |
 | Close a panel or pause in the field | Escape | Close icon or pause icon |
 
@@ -63,6 +72,7 @@ To test a browser, install Chromium with `npx playwright install chromium`, then
 - [Dialogue](src/story.ts) binds replies to their consequences. The player can switch languages during dialogue. The game replays the selected replies from the conversation checkpoint in the new language.
 - [Puzzles](src/trials.ts) use a modular rotation invariant, a search over unfinished paths and a sequence matcher. A hint can recommend undoing a step when a weave reaches a dead end.
 - [Canvas renderer](src/view.ts) combines seeded scenery, animated character rigs, weather, foreground plants and individual field effects. The scenery is built in memory. The illustrated postcard is [drawn locally](src/postcard.ts) from the same shapes.
+- [Twelve Windows](src/winter.ts) keeps playable branches and progress for a second story. Each page replays its saved sequence against the board, including broken ice and which belfry gates are open. A shortest-path search finds an available move or a useful undo count.
 - [Web Audio](src/sound.ts) synthesizes the score, bell partials, footsteps and wind on demand. The final chord follows the player’s promises. Music, sound, volume, motion and the guide arrow can be adjusted independently.
 
 ## Design references
@@ -72,8 +82,8 @@ To test a browser, install Chromium with `npx playwright install chromium`, then
 
 ## Scope and credits
 
-Bellwood is an original, AI-assisted portfolio prototype. Its setting and characters draw on Slovak mountain folklore, painted timber houses, embroidered textiles and shepherd music. The story, vector artwork, animation and score were created for this game.
+Bellwood is an original AI-assisted portfolio game. Its setting and characters draw on Slovak mountain folklore, painted timber houses, embroidered textiles and shepherd music. The story, vector artwork, animation and score were created for this game.
 
-The game keeps one journey and its settings in the current browser. Completed puzzles and choices persist. Leaving a keeper’s unfinished puzzle starts that puzzle over. The optional basket ribbon stays as arranged during the current journey in this tab. Reloading rebuilds it from the collected memories with the pieces mixed. It has no bearing on the four endings. If storage is unavailable, the current tab keeps the journey in memory. There is no account, cloud sync, analytics service or remote game API.
+The game keeps one journey, the arrangement of the basket ribbon, the paper theatre and preferences in this browser. Completed puzzles and choices persist. Leaving one of the three unfinished keeper puzzles starts that puzzle over. The ribbon survives reload while its undo history stays in the current tab. Starting a new main story resets the ribbon and leaves both the endings gallery and theatre progress intact. There is no account, cloud sync, analytics service or remote game API. If storage is unavailable, the current tab holds the game in memory.
 
 [Alegreya](https://github.com/huertatipografica/Alegreya) and [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) are by their respective project authors. The build bundles the Latin and extended Latin font files from Fontsource with both SIL Open Font License 1.1 notices. TypeScript, esbuild and Playwright are development tools.

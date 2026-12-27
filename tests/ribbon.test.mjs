@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ribbon, allEchoes, stitchBoard, previewBand, signs, motif } from '../src/ribbon.ts';
+import {
+  Ribbon,
+  unroll,
+  allEchoes,
+  stitchBoard,
+  previewBand,
+  signs,
+  motif,
+} from '../src/ribbon.ts';
 import { places, fresh, route, way } from '../src/world.ts';
 import { say } from '../src/words.ts';
 import { mapView } from '../src/cartography.ts';
@@ -100,4 +108,26 @@ test('Every highlighted route follows the same doors as travel, including earned
           }
       }
   }
+});
+
+test('The ribbon keeps a valid arrangement across visits without crossing into another journey', () => {
+  const journey = fresh();
+  journey.memories = [...places];
+  const sewn = JSON.stringify(places);
+  assert.equal(unroll(sewn, journey).done, true);
+  const a = new Ribbon();
+  a.choose(1);
+  a.choose(3);
+  assert.deepEqual(unroll(JSON.stringify(a.tiles), journey).tiles, a.tiles);
+  for (const raw of [
+    null,
+    '',
+    '{',
+    JSON.stringify(['home', 'home', 'home', 'home', 'home', 'home']),
+    'x'.repeat(500),
+  ]) {
+    assert.deepEqual(unroll(raw, journey).tiles, new Ribbon().tiles);
+  }
+  assert.equal(unroll(sewn, fresh()).done, false);
+  assert.equal(unroll(sewn, null).done, false);
 });

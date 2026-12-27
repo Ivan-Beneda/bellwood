@@ -78,12 +78,17 @@ export class Sound {
         return;
       }
     }
-    if (!this.asleep && this.bus.ctx.state === 'suspended') void this.bus.ctx.resume().catch(() => {});
+    if (!this.asleep && this.bus.ctx.state === 'suspended')
+      void this.bus.ctx.resume().catch(() => {});
   }
   adjust() {
     if (!this.bus) return;
     const { ctx, master, music } = this.bus;
-    master.gain.setTargetAtTime(this.mix.muted ? 0 : this.mix.volume * 0.006, ctx.currentTime, 0.028);
+    master.gain.setTargetAtTime(
+      this.mix.muted ? 0 : this.mix.volume * 0.006,
+      ctx.currentTime,
+      0.028
+    );
     music.gain.setTargetAtTime(this.mix.music ? 0.78 : 0, ctx.currentTime, 0.04);
   }
   sleep(value: boolean) {
@@ -185,6 +190,33 @@ export class Sound {
   playPipe(i: number) {
     this.tone(note(pipe[i]), 0.255, 1.19, 0, 'sine', 0.054);
     this.tone(note(pipe[i] + 12), 0.068, 0.92, 0, 'sine', 0.075);
+  }
+  // Sliding storybook leaves and the brittle snap of the ice. Keep these
+  // separate from music, which can be turned off on its own.
+  paper(ice = false) {
+    if (!this.bus || this.asleep || this.mix.muted) return;
+    const { ctx, noise, master } = this.bus;
+    for (let j = 0; j < (ice ? 3 : 1); j++) {
+      const hiss = ctx.createBufferSource(),
+        gain = ctx.createGain(),
+        band = ctx.createBiquadFilter();
+      const at = ctx.currentTime + [0, 0.057, 0.128][j];
+      const end = ice ? 0.097 : 0.33;
+      hiss.buffer = noise;
+      band.type = 'bandpass';
+      band.Q.value = ice ? 3.2 : 1.4;
+      band.frequency.setValueAtTime(ice ? 4800 - j * 900 : 610, at);
+      band.frequency.exponentialRampToValueAtTime(ice ? 1100 : 2400, at + end);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(ice ? 0.35 : 0.088, at + (ice ? 0.008 : 0.08));
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + end);
+      hiss.connect(band);
+      band.connect(gain);
+      gain.connect(master);
+      hiss.start(at, at % 2, end);
+      hiss.stop(at + end + 0.02);
+    }
+    if (ice) this.tone(1540, 0.038, 0.19, 0.035);
   }
   step(place: Place) {
     if (!this.bus || this.asleep || this.mix.muted) return;

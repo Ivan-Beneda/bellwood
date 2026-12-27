@@ -1,5 +1,6 @@
 // Original cut-line glyphs. The same shapes mark promises, field sites and sounds.
 const strokes = {
+  windows: 'M5 28V15Q16-5 27 15V28ZM16 6V28M5 16H27M3 28H29M10 19V23M21 19V23',
   download: 'M16 4V21M8 13L16 21L24 13M4 20V28H28V20',
   close: 'M7 7L25 25M25 7L7 25',
   right: 'M5 16H27M18 7L27 16L18 25',

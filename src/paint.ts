@@ -154,18 +154,28 @@ export class Paint {
     ]);
   }
 }
-export function plate(w: number, h: number, ratio: number, fn: (p: Paint) => void) {
-  const c = document.createElement('canvas');
+export function plate(
+  w: number,
+  h: number,
+  ratio: number,
+  fn: (p: Paint) => void,
+  c = document.createElement('canvas')
+) {
   c.width = Math.ceil(w * ratio);
   c.height = Math.ceil(h * ratio);
-  const g = c.getContext('2d')!;
+  // Scenery is redrawn only between rooms but read every frame. Keep the
+  // large plates CPU-backed in Chromium and leave the visible canvas accelerated.
+  const g = c.getContext('2d', { willReadFrequently: true })!;
   g.scale(c.width / w, c.height / h);
   fn(new Paint(g));
   return c;
 }
 
 // A transparent two-tone tile unifies the flat fills, like ink on rough paper.
-let speckle: HTMLCanvasElement;
+let speckle: HTMLCanvasElement | undefined;
+export function resetGrain() {
+  speckle = undefined;
+}
 export function grain(p: Paint, w: number, h: number, strength = 1) {
   if (!speckle) {
     speckle = plate(223, 229, 1, (q) => {

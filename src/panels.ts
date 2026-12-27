@@ -35,8 +35,12 @@ import { actorHeight } from './players.ts';
 import { type Mix } from './sound.ts';
 import { type Ribbon, previewBand, title as ribbonTitle, stitchBoard } from './ribbon.ts';
 import { mapView } from './cartography.ts';
+import { winterTitle } from './twelve.ts';
+import { fillet, bookmark, yoke, castBell, instrument } from './woodcuts.ts';
 
 export interface Settings extends Mix {
+  simple: boolean;
+  large: boolean;
   motion: boolean;
   guide: boolean;
 }
@@ -80,6 +84,7 @@ export function titleScreen(
             : button('start', t('Začať príbeh', 'Begin story'), 'right', 'primary main-cta')
         }
         ${game ? `<small>${locations(t)[game.place]} &nbsp;·&nbsp; ${count(game)}/3 ${t('hlasov', 'voices')}</small>` : ''}
+        ${button('windows', winterTitle(t), 'windows', 'winter-entry')}
         <div class="menu-links">
           ${game ? button('again', t('Nová hra', 'New game'), 'reset', 'link') : ''}
           ${button('help', t('Ako hrať', 'How to play'), 'help', 'link')}
@@ -146,25 +151,39 @@ export function objectiveText(t: Say, s: Journey, g: Goal) {
 }
 function tally(t: Say, s: Journey) {
   const desc = t('Hlasy zvona', 'Bell voices') + ' · ' + count(s) + '/3';
-  return `<button id="voices" data-action="voices" aria-label="${desc}" title="${desc}">
-    ${spirits.map((v) => `<i class="${s.tones[v] ? 'earned' : ''}" title="${notes(t)[v]}">${icon(v)}</i>`).join('')}
+  const collected = spirits
+    .filter((k) => !!s.tones[k])
+    .map((k) => notes(t)[k])
+    .join(', ');
+  return `<button id="voices" data-action="voices" aria-label="${desc} ${collected}" title="${desc}">
+    ${yoke()}
+    ${spirits.map((v) => castBell(v, !!s.tones[v])).join('')}
   </button>`;
+}
+function toolcase(t: Say) {
+  const n = {
+    map: t('Mapa', 'Map') + ' · M',
+    journal: t('Zápisník', 'Journal') + ' · J',
+    pause: t('Prestávka', 'Pause') + ' · Esc',
+  };
+  return `<nav class="toolcase tools">${(['map', 'journal', 'pause'] as const)
+    .map(
+      (key) =>
+        `<button type="button" class="cutout" data-action="${key}" id="${key}" aria-label="${n[key]}" title="${n[key]}">${instrument(key)}</button>`
+    )
+    .join('')}</nav>`;
 }
 export function playScreen(t: Say, s: Journey, g: Goal, settings: Settings) {
   const talk = t('Použiť', 'Interact'),
     listen = t('Zazvoniť', 'Ring');
   return `<section class="field" aria-label="${locations(t)[s.place]}">
     <header class="hud">
+      ${tally(t, s)}
       <div class="tracking">
-        <h1>${icon(s.place)}<span>${locations(t)[s.place]}</span></h1>
+        <h1>${fillet()}<span>${locations(t)[s.place]}</span>${fillet()}</h1>
         ${settings.guide || !s.charm ? `<button id="seek" data-action="seek" aria-keyshortcuts="F" title="${t('K cieľu', 'Follow')} · F"><i id="direction">${icon('right')}</i>${objectiveText(t, s, g)}</button>` : ''}
       </div>
-      ${tally(t, s)}
-      <nav class="tools">
-        ${tool('map', t('Mapa', 'Map'), 'map', 'M')}
-        ${tool('journal', t('Zápisník', 'Journal'), 'book', 'J')}
-        ${tool('pause', t('Prestávka', 'Pause'), 'pauseSolid', 'Esc')}
-      </nav>
+      ${toolcase(t)}
     </header>
     <div id="pins">${pins(t, s, g)}</div>
     <div class="field-controls">
@@ -174,6 +193,7 @@ export function playScreen(t: Say, s: Journey, g: Goal, settings: Settings) {
         <span class="keyboard-hint">${t('Pohyb', 'Move')}</span>
         <span class="keyboard-hint run"><kbd>Shift</kbd>${t('Beh', 'Run')}</span>
       </div>
+      <div class="ribbon-controls">
       <button data-action="act" id="act" class="act" aria-keyshortcuts="E" aria-label="E ${talk}"><kbd>E</kbd> ${icon('talk')}<span>${talk}</span></button>
       ${
         s.charm
@@ -181,6 +201,7 @@ export function playScreen(t: Say, s: Journey, g: Goal, settings: Settings) {
         <kbd>Q</kbd> ${icon('bell')}<span>${listen}</span><b class="echo-total" aria-hidden="true">${s.memories.length}/6</b></button>`
           : ''
       }
+      </div>
     </div>
     <div id="toast" role="status" hidden></div>
   </section>`;
@@ -193,10 +214,15 @@ function speaker(t: Say, line: Line) {
   return `<section class="dialog-wrap" role="dialog" aria-modal="true" aria-labelledby="who" aria-describedby="words">
     <div class="speech ornate">
       ${tool('close', t('Zavrieť', 'Close'), 'close')}
-      <div class="speaker ${line.speaker === 'voice' ? 'narrator' : ''}">${title}</div>
-      <div class="speech-copy">
-        <h2 id="who">${line.title}</h2>
-        <p id="words">${line.body}</p>
+      <div class="story-left">
+        <div class="speaker ${line.speaker === 'voice' ? 'narrator' : ''}">${title}</div>
+        <div class="speech-copy">
+          <h2 id="who">${line.title}</h2>
+          <p id="words">${line.body}</p>
+        </div>
+      </div>
+      <div class="story-right">
+        <div class="folio-mark">${fillet()}<em>${line.speaker === 'voice' ? t('Ďalší krok', 'Next step') : t('Mila', 'Mila')}</em>${fillet()}</div>
         <div class="replies">${line.choices
           .map(
             (
@@ -213,7 +239,7 @@ function speaker(t: Say, line: Line) {
 }
 export { speaker };
 
-function journalBody(t: Say, s: Journey, tab: Tab) {
+function journalBody(t: Say, s: Journey, tab: Tab, sewn: boolean) {
   const loc = locations(t);
   const target = (place: Place, kind: string, text: string, disabled = false) =>
     `<button class="journal-go" data-action="journal-go" data-place="${place}" data-kind="${kind}" ${disabled ? 'disabled' : ''}>
@@ -312,7 +338,7 @@ function journalBody(t: Say, s: Journey, tab: Tab) {
     <p>${done ? story : detail}</p></details>`;
   if (tab === 'echoes') {
     return (
-      previewBand(t, s) +
+      previewBand(t, s, sewn) +
       (s.memories.length === 6
         ? ''
         : intro(
@@ -361,15 +387,24 @@ function journalBody(t: Say, s: Journey, tab: Tab) {
       .join('')
   );
 }
-function journal(t: Say, s: Journey, tab: Tab) {
+function journal(t: Say, s: Journey, tab: Tab, sewn: boolean) {
   const labels = [
     t('Hlasy', 'Voices'),
     t('Dary', 'Gifts'),
     t('Ozveny', 'Echoes'),
     t('Závery', 'Endings'),
   ];
-  return `<nav class="tabs">${tabs.map((key, i) => `<button data-action="tab" data-tab="${key}" aria-pressed="${tab === key}">${labels[i]}</button>`).join('')}</nav>
-    <div class="book-body">${journalBody(t, s, tab)}</div>`;
+  const order = ['bell', 'gift', 'memory', 'sun'] as const;
+  const counts = [
+    count(s) + '/3',
+    s.gifts.length + '/3',
+    s.memories.length + '/6',
+    s.gallery.length + '/4',
+  ];
+  return `<div class="leaves">
+    <nav class="tabs">${tabs.map((key, i) => `<button data-action="tab" data-tab="${key}" aria-pressed="${tab === key}">${icon(order[i])}<span>${labels[i]}</span><b>${counts[i]}</b></button>`).join('')}</nav>
+    <div class="book-body">${journalBody(t, s, tab, sewn)}</div>
+  </div>`;
 }
 
 function settingsMenu(t: Say, lang: Lang, opts: Settings) {
@@ -387,6 +422,8 @@ function settingsMenu(t: Say, lang: Lang, opts: Settings) {
     ${option('music', t('Hudba a zvuky krajiny', 'Music and ambience'), opts.music, 'peak')}
     ${option('motion', t('Obmedziť animácie', 'Reduce motion'), opts.motion, 'leaf')}
     ${option('guide', t('Ukazovať smer k cieľu', 'Show guide arrow'), opts.guide, 'route')}
+    ${option('simple', t('Úsporná grafika', 'Low-power graphics'), opts.simple, 'mountain')}
+    ${option('large', t('Väčší text príbehu', 'Larger story text'), opts.large, 'book')}
     <div class="row">${icon('book')}<span>${t('Jazyk', 'Language')}</span>${language(t, lang)}</div>
   </div>`;
 }
@@ -432,10 +469,10 @@ function helpMenu(t: Say) {
     )}
     ${line(
       'pause',
-      'Esc &nbsp; P',
+      'Esc &nbsp; P &nbsp; V',
       t(
-        'Zavri okno alebo pozastav hru. Postup sa ukladá v tomto prehliadači.',
-        'Close a panel or pause. Progress saves in this browser.'
+        'Zavri okno alebo pozastav hru. V na chodníku skryje alebo vráti ovládanie. Postup sa ukladá v prehliadači.',
+        'Close a panel or pause. Press V on a path to hide or restore the controls. Progress saves in this browser.'
       )
     )}
   </ul>`;
@@ -450,7 +487,8 @@ export function sheet(
   opts: Settings,
   local: boolean,
   ribbon: Ribbon,
-  destination?: Place
+  destination?: Place,
+  canView = false
 ) {
   const titles: Record<Sheet, string> = {
     pause: t('Prestávka', 'Paused'),
@@ -464,13 +502,14 @@ export function sheet(
   let body = '';
   if (name === 'map') body = mapView(s, t, destination);
   if (name === 'ribbon') body = stitchBoard(t, ribbon);
-  if (name === 'journal') body = journal(t, s, tab);
+  if (name === 'journal') body = journal(t, s, tab, ribbon.done);
   if (name === 'help') body = helpMenu(t);
   if (name === 'settings') body = settingsMenu(t, lang, opts);
   if (name === 'pause')
     body = `<div class="pause-options">
     <small>${locations(t)[s.place]} · ${count(s)}/3 ${t('hlasov', 'voices')}</small>
     ${button('return', t('Pokračovať', 'Resume'), 'play', 'primary')}
+    ${canView ? button('view-path', t('Skryť ovládanie do ťuknutia', 'Hide controls until tapped'), 'sun') : ''}
     ${button('help', titles.help, 'help')}
     ${button('settings', titles.settings, 'settings')}
     ${button('title', t('Hlavná ponuka', 'Title screen'), 'home')}
@@ -482,7 +521,7 @@ export function sheet(
     )}</p>
     <div class="confirm-actions">${button('cancel', t('Späť', 'Back'), 'back')}${button('start', t('Nová hra', 'New game'), 'reset', 'primary')}</div>`;
   return `<div class="veil"><section class="sheet ornate sheet-${name}" role="dialog" aria-modal="true" aria-labelledby="heading">
-    ${tool('close', t('Zavrieť', 'Close'), 'close')}
+    ${bookmark()}${tool('close', t('Zavrieť', 'Close'), 'close')}
     <h2 id="heading">${titles[name]}</h2>${divider}
     ${body}</section></div>`;
 }
@@ -497,6 +536,7 @@ export function endingScreen(t: Say, s: Journey, panorama: boolean, compact: boo
     <p id="card-error" role="status"></p>
   </section>`;
   return `<section class="epilogue" aria-labelledby="heading"><article class="ornate">
+    ${bookmark()}
     <small>${t('Svitanie', 'Daybreak')} · ${s.gallery.length}/4</small>
     <h2 id="heading">${endingTitles(t)[s.closing!]}</h2>${divider}
     <p>${epilogue(t, s.closing!)}</p>
@@ -505,6 +545,7 @@ export function endingScreen(t: Say, s: Journey, panorama: boolean, compact: boo
       <ul>${spirits.map((id) => `<li>${icon(id)}<span>${aftermath(s, t, id)}</span></li>`).join('')}</ul>
     </details>
     ${button('panorama', t('Pozrieť scénu', 'View scene'), 'sun', 'primary')}
+    ${button('windows', winterTitle(t), 'windows', 'winter-entry')}
     <div class="after-links">
       ${button('back-to-bell', t('Späť k zvonu', 'Back to the bell'), 'back', 'link')}
       ${button('title', t('Hlavná ponuka', 'Title screen'), 'home', 'link')}

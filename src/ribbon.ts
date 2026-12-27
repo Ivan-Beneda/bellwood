@@ -70,7 +70,25 @@ export class Ribbon {
   }
 }
 
-export function previewBand(t: Say, s: Journey) {
+// Keep only the permutation. Requiring all six memories means a new journey
+// cannot inherit an old ribbon even if one of two storage writes fails.
+export function unroll(raw: string | null, journey: Journey | null) {
+  const b = new Ribbon();
+  if (!raw || raw.length > 120 || !journey || !allEchoes(journey)) return b;
+  try {
+    const tiles = JSON.parse(raw);
+    if (
+      Array.isArray(tiles) &&
+      tiles.length === places.length &&
+      places.every((k) => tiles.includes(k))
+    )
+      b.tiles = tiles;
+  } catch {
+    // A damaged ribbon must never replace a good journey.
+  }
+  return b;
+}
+export function previewBand(t: Say, s: Journey, done = false) {
   const full = allEchoes(s);
   const next =
     places.find((k) => !s.memories.includes(k) && k === s.place) ??
@@ -80,11 +98,11 @@ export function previewBand(t: Say, s: Journey) {
     <div class="sample-row" aria-hidden="true">${places.map((k) => (s.memories.includes(k) ? `<canvas width="170" height="170" data-cloth="${k}"></canvas>` : `<i>${icon(k)}</i>`)).join('')}</div>
     <div class="band-preface">
     <div><h3>${title(t)} · ${s.memories.length}/6</h3>
-      <p>${full ? t('Všetky kúsky sú tu. Zlož z nich stuhu pre mamu.', 'The pieces are here. Sew a ribbon for Mother.') : t('Každá ozvena ti pridá jeden kúsok výšivky.', 'Each echo adds a patch of embroidery.')}</p>
+      <p>${done ? t('Stuha visí nad dverami chalupy.', 'Your ribbon hangs above the cottage door.') : full ? t('Všetky kúsky sú tu. Zlož z nich stuhu pre mamu.', 'The pieces are here. Sew a ribbon for Mother.') : t('Každá ozvena ti pridá jeden kúsok výšivky.', 'Each echo adds a patch of embroidery.')}</p>
     </div>
     ${
       full
-        ? `<button data-action="ribbon">${icon('glade')}${t('Zošiť', 'Stitch')}</button>`
+        ? `<button data-action="ribbon">${icon('glade')}${done ? t('Pozrieť', 'View') : t('Zošiť', 'Stitch')}</button>`
         : next && s.charm
           ? `<button data-action="find-echo" data-place="${next}">${icon('bell')}${locations(t)[next]}</button>`
           : ''

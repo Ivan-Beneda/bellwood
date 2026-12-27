@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fresh, places } from '../src/world.ts';
+import { plays, solve, direction } from '../src/procession.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const remote = process.env.QA_BASE?.replace(/\/$/, '');
 const shots = process.env.CAPTURE_DIR;
-async function withPage(run, { width = 1400, height = 800, touch = false, reduce = true } = {}) {
+async function withPage(
+  run,
+  { width = 1400, height = 800, touch = false, reduce = true, defaultRendering = false } = {}
+) {
   const server = remote ? null : await (await import('../scripts/serve.mjs')).listen();
   const base = remote
     ? remote + '/play/bellwood/'
@@ -16,7 +20,7 @@ async function withPage(run, { width = 1400, height = 800, touch = false, reduce
   try {
     browser = await chromium.launch({
       channel: process.env.CHANNEL || undefined,
-      args: ['--disable-gpu'],
+      args: defaultRendering ? [] : ['--disable-gpu'],
       timeout: 90000,
     });
     const page = await browser.newPage({
@@ -229,8 +233,22 @@ test('Full journey through the UI, six echoes, three skills, four endings and a 
     const exportBytes = await readFile(await print.path());
     assert.deepEqual([exportBytes.readUInt32BE(16), exportBytes.readUInt32BE(20)], [1920, 720]);
     assert.deepEqual(await save(), beforeRibbon);
+    await page.reload();
+    await click('#resume');
+    await click('#journal');
+    await click('[data-tab=echoes]');
+    await click('[data-action=ribbon]');
+    await el('[data-complete=true]').waitFor();
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await capture('stitched-phone');
     await click('#close');
+    await capture('echoes-phone');
     await click('#close');
+    await page.setViewportSize(wide);
+    await map('home');
+    await capture('knot');
+    await map('bell');
     await click('#map');
     await capture('map');
     await click('#close');
@@ -291,6 +309,10 @@ test('Keyboard movement, pause, localization during dialogue and options persist
       await click('#start');
       await scene('play');
       await capture('preview');
+      await page.keyboard.press('v');
+      assert.equal(await el('.field').isVisible(), false);
+      await page.keyboard.press('v');
+      assert.equal(await el('.field').isVisible(), true);
       await page.keyboard.down('a');
       await page.waitForFunction(
         () => parseFloat(document.querySelector('[data-spot="1550"]').style.left) > 989
@@ -431,6 +453,8 @@ test('The same-origin embedded game reports its live height and survives unavail
       const frame = page.frameLocator('iframe');
       await frame.locator('body[data-ready=true]').waitFor();
       await frame.locator('#app').evaluate(async (node) => {
+        // Hiding the frame while a subset loads can abort a real font request.
+        await document.fonts.ready;
         node.hidden = true;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         node.hidden = false;
@@ -443,6 +467,18 @@ test('The same-origin embedded game reports its live height and survives unavail
         .locator('#app')
         .evaluate((node) => Math.ceil(node.getBoundingClientRect().height));
       assert.equal(await page.evaluate(() => window.sizes.at(-1)), height);
+      await frame.locator('#windows').click();
+      await frame.locator('.w-door').click();
+      await frame.locator('[data-isle=G]').click();
+      await frame.locator('[data-action=w-pause]').click();
+      await frame.locator('[data-action=settings]').click();
+      await frame.locator('#language').click();
+      await frame.locator('#close').click();
+      await frame.locator('[data-action=w-resume]').click();
+      await frame.locator('[data-isle=B]').click();
+      assert.match(await frame.locator('.w-count').innerText(), /Moves 2/);
+      await frame.locator('[data-action=w-contents]').click();
+      await frame.locator('.w-book [data-action=w-exit]').click();
       await frame.locator('#start').click();
       await frame.locator('#app[data-scene=play]').waitFor();
     },
@@ -502,3 +538,201 @@ test('Touch swaps and a local PNG on a 320 pixel screen, with a completed memory
     },
     { touch: true, width: 320, height: 650 }
   ));
+
+for (const touch of [false, true])
+  test(
+    'Twelve Windows · ' +
+      (touch ? 'English, touch and rotation' : 'Slovak, keyboard and both roads'),
+    () =>
+      withPage(
+        async ({ page, el, go, click, capture, check }) => {
+          const lang = touch ? 'en' : 'sk';
+          const suffix = touch ? '-phone' : '';
+          const snapshot = (name) => capture('winter-' + name + suffix);
+          const win = (name) => el('[data-stage=' + name + ']').waitFor();
+          const action = (name) => click('[data-action=w-' + name + ']');
+          const current = () =>
+            page.evaluate(() => JSON.parse(localStorage.getItem('bellwood.v1.windows')));
+          const route = async (i) => {
+            const board = plays[i],
+              path = solve(board);
+            assert.equal(await el('[data-stage=boards]').getAttribute('data-window'), String(i));
+            assert.equal((await current()).focus, i);
+            if ((await current()).pages[i].draft) await action('reset');
+            if ([0, 5, 9, 10, 14].includes(i)) await snapshot('page-' + i);
+            for (const [j, to] of Array.from(path).entries()) {
+              const button = el('[data-isle=' + to + ']');
+              const d = direction(j === 0 ? board.start : path[j - 1], to);
+              assert.equal(await button.getAttribute('data-direction'), d);
+              const box = await button.boundingBox();
+              assert.ok(
+                box.width >= 43 &&
+                  box.height >= 43 &&
+                  box.x >= -1 &&
+                  box.y >= 0 &&
+                  box.x + box.width <= page.viewportSize().width + 1
+              );
+              const centre = await button.evaluate((n) => {
+                const r = n.getBoundingClientRect();
+                return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === n;
+              });
+              assert.equal(centre, true, `window ${i}, bridge to ${to} was covered`);
+              if (touch) await button.tap();
+              else await page.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1));
+              const journal = await current();
+              assert.equal(journal.pages[i].draft, path.slice(0, j + 1));
+              if (i === 1 && j === 1) {
+                await page.reload();
+                await el('body[data-ready=true]').waitFor();
+                await click('#windows');
+                await win('boards');
+                assert.equal((await current()).pages[i].draft, path.slice(0, j + 1));
+              }
+              if (i === 5 && j === 2) await snapshot('gate');
+              if (i === 10 && j === 6) await snapshot('ice');
+            }
+            await el('[data-action=w-next]').waitFor();
+            assert.equal((await current()).pages[i].best, path);
+            if (i === 9 || i === 14) await snapshot('lit-' + i);
+          };
+          await go(lang);
+          await click('#windows');
+          await win('curtain');
+          await snapshot('first');
+          await click('.w-door');
+          await win('boards');
+          await action('hint');
+          assert.equal(await el('.w-place.suggested').count(), 1);
+          await click('.w-place.suggested');
+          await action('back');
+          assert.equal((await current()).pages[0].draft, '');
+          await action('pause');
+          await win('pause');
+          await click('[data-action=settings]');
+          await click('#simple');
+          await click('#large');
+          await click('#close');
+          await win('pause');
+          await action('resume');
+          await win('boards');
+          await action('help');
+          await win('help');
+          await check();
+          await action('resume');
+          await win('boards');
+          await action('pause');
+          await click('[data-action=settings]');
+          await click('#large');
+          await click('#simple');
+          await click('#close');
+          await action('resume');
+          for (let n = 0; n < 12; n++) {
+            const a = Math.floor(n / 4),
+              choose = n % 4 === 3,
+              i = a * 5 + (n % 4) + Number(touch && choose);
+            if (touch && n === 4) await page.setViewportSize({ width: 844, height: 390 });
+            if (touch && n === 7) await page.setViewportSize({ width: 390, height: 844 });
+            if (choose) {
+              await win('fork');
+              if (a === 1) await snapshot('fork');
+              await click('.w-pick [data-route="' + i + '"]');
+            }
+            await win('boards');
+            await route(i);
+            await action('next');
+          }
+          await win('final');
+          await snapshot('final');
+          assert.equal((await current()).shows, touch ? 128 : 1);
+          await action('contents');
+          await win('index');
+          await snapshot('league');
+          if (!touch) {
+            for (const i of [4, 9, 14]) {
+              await click('.w-leaf[data-route="' + i + '"]');
+              await route(i);
+              if (i === 14) {
+                await action('next');
+                await win('final');
+              }
+              await action('contents');
+              await win('index');
+            }
+            // Completed branches can be paired in all eight combinations.
+            for (let n = 1; n < 7; n++) {
+              for (let a = 0; a < 3; a++) {
+                const i = a * 5 + (n & (4 >> a) ? 4 : 3);
+                await click('.w-leaf[data-route="' + i + '"]');
+                await win('boards');
+                await action('contents');
+                await win('index');
+              }
+              await action('final');
+              await win('final');
+              await action('contents');
+            }
+            assert.equal((await current()).shows, 255);
+          }
+          await click('.w-book [data-action=w-exit]');
+          await el('#start').waitFor();
+          assert.equal(
+            await page.evaluate(() => localStorage.getItem('bellwood.v1.journey')),
+            null
+          );
+          await page.reload();
+          await click('#windows');
+          await win('index');
+          assert.equal((await current()).shows, touch ? 128 : 255);
+          await check();
+        },
+        touch ? { width: 320, height: 590, touch: true } : { width: 1460, height: 852 }
+      )
+  );
+
+// Opt in for a full-motion, full-resolution pass with the browser's default
+// rendering configuration. No transitions are skipped or simulated.
+if (process.env.FAST_TURN === '1') {
+  test('rapid page turns retain the snow and the valley', { timeout: 180000 }, async () =>
+    withPage(
+      async ({ page, el, click, go, scene }) => {
+        await page.addInitScript(() => {
+          window.lost = [];
+          document.addEventListener('contextlost', (e) => window.lost.push(e.target.id), true);
+        });
+        const painted = async (selector) => {
+          const image = await el(selector).evaluate((c) => {
+            const g = c.getContext('2d');
+            return (
+              !g.isContextLost() && g.getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0
+            );
+          });
+          assert.ok(image, selector + ' is empty');
+        };
+        await go('sk');
+        await click('#windows');
+        await click('.w-door');
+        for (const i of [0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14]) {
+          if (i % 5 === 4) await click('.w-pick [data-route="' + i + '"]');
+          await el('[data-stage=boards][data-window="' + i + '"]').waitFor();
+          await painted('#winter');
+          const board = plays[i],
+            path = solve(board);
+          for (let n = 0; n < path.length; n++) {
+            const d = direction(n === 0 ? board.start : path[n - 1], path[n]);
+            await page.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1));
+          }
+          await click('[data-action=w-next]');
+        }
+        await el('[data-stage=final]').waitFor();
+        await painted('#winter');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await click('#start');
+        await scene('play');
+        await painted('#world');
+        assert.deepEqual(await page.evaluate(() => window.lost), []);
+      },
+      { width: 1920, height: 1080, reduce: false, defaultRendering: true }
+    )
+  );
+}

@@ -279,11 +279,16 @@ export class View {
     this.canvas = canvas;
     this.p = new Paint(canvas.getContext('2d', { alpha: false })!);
   }
-  resize() {
+  resize(simple = false) {
     const c = this.canvas;
     const box = c.getBoundingClientRect();
     if (box.width < 1 || box.height < 1) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1, 1240 / box.height, 2200 / box.width);
+    const dpr = Math.min(
+      simple ? 1 : 2,
+      window.devicePixelRatio || 1,
+      (simple ? 720 : 1240) / box.height,
+      (simple ? 1280 : 2200) / box.width
+    );
     const cw = Math.round(box.width * dpr),
       ch = Math.round(box.height * dpr);
     this.w = Math.min(2000, (cw * height) / ch);
@@ -300,12 +305,20 @@ export class View {
     this.paper = undefined;
     this.tag = '';
   }
-  load(id: Vista) {
-    if (this.tag === id) return;
-    this.tag = id;
-    this.cacheX = NaN;
+  release() {
+    // Dropping a JavaScript reference alone can leave large canvas backing
+    // stores alive for several more scenes, especially on a rapid map tour.
+    for (const layer of this.layers) layer.source.width = 0;
+    if (this.backdrop) this.backdrop.width = 0;
     this.backdrop = undefined;
     this.layers = [];
+    this.tag = '';
+    this.cacheX = NaN;
+  }
+  load(id: Vista) {
+    if (this.tag === id) return;
+    this.release();
+    this.tag = id;
     if (id === 'cover' || id === 'morning') {
       this.coverX = this.w * (this.w < 780 ? (id === 'morning' ? 0.51 : 0.66) : 0.762);
       this.backdrop = plate(this.w, height, this.ratio, (p) =>
@@ -324,7 +337,7 @@ export class View {
       const image = document.createElement('canvas');
       image.width = this.canvas.width;
       image.height = this.canvas.height;
-      const context = image.getContext('2d')!;
+      const context = image.getContext('2d', { willReadFrequently: true })!;
       context.setTransform(g.getTransform());
       grain(new Paint(context), this.w, height, strength);
       this.paper = { image, strength };
@@ -403,7 +416,7 @@ export class View {
       for (let i = 0; i < 3; i++) this.paintLayer(p, this.layers[i]);
     } else {
       if (this.cacheX !== this.cam) {
-        const b = new Paint(cache.getContext('2d')!);
+        const b = new Paint(cache.getContext('2d', { willReadFrequently: true })!);
         for (let i = 0; i < 3; i++) this.paintLayer(b, this.layers[i]);
         this.cacheX = this.cam;
       }

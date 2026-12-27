@@ -1,11 +1,14 @@
 import './style.css';
 import './ribbon.css';
+import './winter.css';
+import './leaves.css';
+import { Winter } from './winter.ts';
 import { previewRoute } from './cartography.ts';
 import { Ribbon, allEchoes, motif, stitchBoard } from './ribbon.ts';
 import { paintSamples, saveRibbon } from './fabric.ts';
 import { View, type Frame } from './view.ts';
 import { icon } from './icons.ts';
-import { Paint } from './paint.ts';
+import { Paint, resetGrain } from './paint.ts';
 import { portrait } from './players.ts';
 import { Sound } from './sound.ts';
 import { Session } from './session.ts';
@@ -59,15 +62,17 @@ const view = new View(canvas);
 let lang: Lang = new URLSearchParams(location.search).get('lang') === 'sk' ? 'sk' : 'en';
 let t = say(lang);
 let state = session.journey || fresh();
+const winter = new Winter(ui, session, audio, state, announce, render);
 let page: Page = 'title';
 let panorama = false;
+let looking = false;
 let line: Line | undefined;
 let exchange: { before: typeof state; mark: Spot; replies: number[] } | undefined;
 let reward: Spirit | undefined;
 let challenge: PuzzleView | undefined;
 let destination: Destination | undefined;
 let tab: Tab = 'voices';
-let band = new Ribbon();
+let band = session.ribbon;
 let melody = 0;
 let phrase = 0;
 function stopSong() {
@@ -112,6 +117,7 @@ function piece(index: number) {
     return;
   }
   band.choose(index);
+  session.stitch(band);
   showBand();
   if (focusMode)
     ui.querySelector<HTMLElement>('[data-piece="' + index + '"]')?.focus({ preventScroll: true });
@@ -181,6 +187,18 @@ function report() {
 function isField() {
   return page === 'play' && !sheets.length;
 }
+function lookAtPath(value: boolean) {
+  if (!isField()) return;
+  stop();
+  looking = value;
+  const field = ui.querySelector<HTMLElement>('.field');
+  if (field) field.hidden = looking;
+  announce(
+    looking
+      ? t('Ťukni alebo stlač V a ovládanie sa vráti.', 'Tap or press V to restore the controls.')
+      : t('Ovládanie obnovené.', 'Controls restored.')
+  );
+}
 function guide(): Goal {
   if (destination?.at === state.place && destination.kind) {
     const target = paths[state.place].find((m) => m.kind === destination!.kind);
@@ -227,12 +245,16 @@ function modalFocus() {
   }
 }
 function render() {
+  const previous = document.activeElement as HTMLElement | null;
+  const key = focusMode ? previous?.dataset.action : undefined;
+  looking = false;
   const top = sheets.at(-1);
-  const scene = top || page;
+  const scene = top || (winter.active ? 'windows' : page);
   app.dataset.entering = String(app.dataset.scene !== scene);
   app.dataset.scene = scene;
   app.dataset.place = state.place;
   app.dataset.motion = options.motion ? 'reduced' : 'full';
+  app.dataset.type = options.large ? 'large' : 'regular';
   frame.still = options.motion;
   frame.hover = undefined;
   frame.stitched = band.done;
@@ -241,10 +263,22 @@ function render() {
   forceFrame = true;
   quest = guide();
   if (top) {
-    ui.innerHTML = sheet(t, lang, state, top, tab, options, session.local, band, destination?.at);
+    ui.innerHTML = sheet(
+      t,
+      lang,
+      state,
+      top,
+      tab,
+      options,
+      session.local,
+      band,
+      destination?.at,
+      page === 'play'
+    );
     if (top === 'map') previewRoute(ui, state, t);
     if (top === 'journal' || top === 'ribbon') paintSamples(ui);
-  } else if (page === 'title')
+  } else if (winter.active) winter.render(t, true);
+  else if (page === 'title')
     ui.innerHTML = titleScreen(t, lang, options, session.journey, session.local);
   else if (page === 'play')
     ui.innerHTML = playScreen(t, state, quest, destination ? { ...options, guide: true } : options);
@@ -269,6 +303,13 @@ function render() {
   pins = Array.from(ui.querySelectorAll<HTMLButtonElement>('.pin'));
   if (isField()) positionHUD();
   modalFocus();
+  if (
+    key &&
+    ['sound', 'language', 'music', 'motion', 'guide', 'simple', 'large', 'tab'].includes(key)
+  ) {
+    const selector = key === 'tab' ? '[data-tab="' + tab + '"]' : '[data-action="' + key + '"]';
+    ui.querySelector<HTMLElement>(selector)?.focus({ preventScroll: false });
+  }
   dialogueCamera();
   if (focusMode && (page === 'talk' || page === 'trial') && !top) {
     ui.querySelector<HTMLElement>('.reply:not(:disabled),[data-turn]')?.focus({
@@ -308,6 +349,11 @@ function positionHUD() {
   lastX = state.x;
 }
 function paint() {
+  if (winter.active && !sheets.length) {
+    winter.paint(performance.now());
+    forceFrame = false;
+    return;
+  }
   const previous = view.tag;
   frame.t = options.motion ? 0.47 : artTime;
   if (page === 'title' || page === 'end') {
@@ -322,7 +368,11 @@ function paint() {
   forceFrame = false;
 }
 function resize() {
-  view.resize();
+  view.resize(options.simple);
+  if (isField() && state.place === 'home' && !state.charm && state.x === 1320 && view.w < 606) {
+    state.x = spot('home', 'actor').x - clamp(Math.floor(view.w / 2) - 53, 95, 122);
+  }
+  if (winter.active && !sheets.length) winter.resize();
   dialogueCamera();
   lastCam = NaN;
   lastX = NaN;
@@ -372,12 +422,14 @@ function lostFocus() {
   stopSong();
   stop();
   save();
-  if (!isTitle() && page !== 'end' && !sheets.length) addSheet('pause');
+  if (winter.active && !sheets.length) winter.hold();
+  else if (!isTitle() && page !== 'end' && !sheets.length) addSheet('pause');
   audio.sleep(true);
 }
 function gainedFocus() {
   lastFrame = performance.now();
-  if (!document.hidden && !sheets.includes('pause')) audio.sleep(false);
+  if (!document.hidden && !sheets.includes('pause') && !(winter.active && winter.held))
+    audio.sleep(false);
 }
 function showTitle() {
   stop();
@@ -394,9 +446,12 @@ function showTitle() {
 }
 function start(newGame: boolean) {
   cancelPlayback();
-  if (newGame) band = new Ribbon();
+  if (newGame) {
+    band = new Ribbon();
+    session.stitch(band);
+  }
   state = newGame ? fresh(session.journey?.gallery) : session.journey || fresh();
-  if (newGame && view.w < 606) {
+  if (!state.charm && state.place === 'home' && state.x === 1320 && view.w < 606) {
     // Frame both figures and leave room for the first marker on tall phones.
     state.x = spot('home', 'actor').x - clamp(Math.floor(view.w / 2) - 53, 95, 122);
   }
@@ -665,7 +720,16 @@ function trialInput(index: number) {
 }
 
 function act(key: string, el?: HTMLElement) {
+  if (key.startsWith('w-') && !sheets.length) {
+    winter.action(key, el);
+    return;
+  }
   switch (key) {
+    case 'windows':
+      view.release();
+      winter.open(t, state);
+      render();
+      return;
     case 'start':
       start(true);
       return;
@@ -700,6 +764,10 @@ function act(key: string, el?: HTMLElement) {
     case 'close':
       goBack();
       return;
+    case 'view-path':
+      if (sheets.at(-1) === 'pause') goBack();
+      lookAtPath(true);
+      return;
     case 'pause':
       pause();
       return;
@@ -725,6 +793,7 @@ function act(key: string, el?: HTMLElement) {
       return;
     case 'stitch-undo':
       band.undo();
+      session.stitch(band);
       showBand();
       ui.querySelector<HTMLElement>(
         '[data-action=stitch-undo]:enabled,[data-action=stitch-hint]'
@@ -786,7 +855,10 @@ function act(key: string, el?: HTMLElement) {
     case 'music':
     case 'motion':
     case 'guide':
+    case 'simple':
+    case 'large':
       options[key] = !options[key];
+      if (key === 'simple') resize();
       session.configure();
       audio.adjust();
       render();
@@ -839,7 +911,8 @@ function act(key: string, el?: HTMLElement) {
   }
 }
 function userSound() {
-  if (!document.hidden && !sheets.includes('pause')) audio.sleep(false);
+  if (!document.hidden && !sheets.includes('pause') && !(winter.active && winter.held))
+    audio.sleep(false);
   audio.unlock();
 }
 ui.addEventListener('click', (e) => {
@@ -900,6 +973,10 @@ canvas.addEventListener('pointerdown', (e) => {
   focusMode = false;
   if (!isField() || e.button !== 0) return;
   userSound();
+  if (looking) {
+    lookAtPath(false);
+    return;
+  }
   const x = view.worldX(e.clientX);
   const y = (e.clientY - canvas.getBoundingClientRect().top) / view.scale;
   const target = paths[state.place].find(
@@ -918,6 +995,16 @@ window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   focusMode = true;
   if (key === 'tab') return;
+  if (winter.active && !sheets.length) {
+    userSound();
+    winter.key(e, key);
+    return;
+  }
+  if (isField() && (key === 'v' || looking)) {
+    e.preventDefault();
+    if (!e.repeat) lookAtPath(!looking);
+    return;
+  }
   if (key === 'escape' || key === 'p') {
     e.preventDefault();
     if (!e.repeat) key === 'escape' ? goBack() : pause();
@@ -1022,6 +1109,11 @@ window.addEventListener('pagehide', lostFocus);
 document.addEventListener('visibilitychange', () =>
   document.hidden ? lostFocus() : gainedFocus()
 );
+canvas.addEventListener('contextrestored', () => {
+  resetGrain();
+  view.release();
+  resize();
+});
 window.addEventListener('resize', resize);
 new ResizeObserver(resize).observe(app);
 window.addEventListener('load', report);
@@ -1067,11 +1159,11 @@ function move(dt: number) {
 function tick(now: number) {
   const dt = clamp((now - lastFrame) / 1000, 0, 0.065);
   lastFrame = now;
-  const paused = sheets.includes('pause') || document.hidden;
+  const paused = sheets.includes('pause') || document.hidden || (winter.active && winter.held);
   if (!paused) {
     artTime += dt;
     audio.tick(
-      page === 'title' || page === 'end' ? 'home' : state.place,
+      winter.active ? winter.place : page === 'title' || page === 'end' ? 'home' : state.place,
       page === 'trial' || sheets.at(-1) === 'ribbon'
     );
     if (isField()) {
@@ -1085,7 +1177,11 @@ function tick(now: number) {
   const active =
     isField() && (frame.move > 0 || frame.target !== null || frame.pulse > 0 || pendingSave);
   const animate = !options.motion && !paused && !sheets.length && page !== 'trial';
-  if (forceFrame || active || (animate && now - lastPaint >= 32)) {
+  if (
+    forceFrame ||
+    (active && !options.simple) ||
+    ((active || animate) && now - lastPaint >= (options.simple ? 48 : 32))
+  ) {
     paint();
     lastPaint = now;
   }
